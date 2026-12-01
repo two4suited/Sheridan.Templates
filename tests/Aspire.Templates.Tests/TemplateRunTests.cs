@@ -1,13 +1,14 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using Xunit;
 
 namespace Aspire.Templates.Tests;
 
 /// <summary>
 /// For each template in the repository's <c>templates</c> directory, creates an app with
-/// <c>aspire new</c>, runs it with <c>aspire run</c>, and verifies it starts without errors.
+/// <c>aspire new</c>, checks its solution file, runs it with <c>aspire run</c>, and verifies it starts without errors.
 /// </summary>
 public class TemplateRunTests
 {
@@ -58,6 +59,8 @@ public class TemplateRunTests
             output.WriteLine(newResult.Output);
             Assert.True(newResult.ExitCode == 0, $"'aspire new' failed with exit code {newResult.ExitCode}.{Environment.NewLine}{newResult.Output}");
 
+            AssertSolutionListsAllProjects(projectDirectory);
+
             var appHost = ResolveAppHost(projectDirectory);
 
             using var run = new AspireCli.CliProcess(projectDirectory, ["run", "--isolated", "--apphost", appHost]);
@@ -87,6 +90,22 @@ public class TemplateRunTests
         {
             await TryDeleteDirectoryAsync(workDirectory, output);
         }
+    }
+
+    private static void AssertSolutionListsAllProjects(string projectDirectory)
+    {
+        var solutionPath = Path.Combine(projectDirectory, "TestApp.slnx");
+        Assert.True(File.Exists(solutionPath), $"The template did not create '{solutionPath}'.");
+
+        var listed = XDocument.Load(solutionPath)
+            .Descendants("Project")
+            .Select(p => (string)p.Attribute("Path")!)
+            .Order(StringComparer.Ordinal);
+        var created = Directory.EnumerateFiles(projectDirectory, "*.csproj", SearchOption.AllDirectories)
+            .Select(p => Path.GetRelativePath(projectDirectory, p).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(created, listed);
     }
 
     private static string ResolveAppHost(string projectDirectory)
