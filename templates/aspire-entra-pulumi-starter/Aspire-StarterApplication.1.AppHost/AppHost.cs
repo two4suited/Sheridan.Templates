@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // The Pulumi stack that provisions the Azure resources and Entra ID app registrations below.
 // `aspire publish` generates the Pulumi program; `aspire deploy` runs `pulumi up`.
-builder.AddPulumiStack("Aspire-StarterApplication.1");
+builder.AddPulumiStack("PulumiStackName");
 
 var env = builder.AddPulumiAzureContainerAppEnvironment("env");
 
