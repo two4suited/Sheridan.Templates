@@ -1,0 +1,4 @@
+# Everything here but the project file is generated from Aspire-StarterApplication.1.Spec.
+*
+!.gitignore
+!*.csproj

@@ -50,10 +50,12 @@
         "**/[Bb]in/**",
         "**/[Oo]bj/**",
         "**/node_modules/**",
-        "**/generated/**",
         ".template.config/**",
-        "**/.staging/**",
-        "**/.generate.lock/**"
+        "**/.generated.txt",
+        "**/.sheridan-typespec-aspnet-manifest.json",
+        "Aspire-StarterApplication.1.Contracts/**/*.cs",
+        "Aspire-StarterApplication.1.Client/**/*.cs",
+        "Aspire-StarterApplication.1.Client/schema/**"
       ],
       "copyOnly": [
         "**/package-lock.json"
@@ -61,6 +63,12 @@
     }
   ],
   "symbols": {
+    "ClientNamespaceRoot": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "clientNamespace",
+      "replaces": "ClientNamespaceRoot"
+    },
     "AspirePackagesVersion": {
       "type": "parameter",
       "datatype": "string",
@@ -511,6 +519,185 @@
     }
   },
   "forms": {
+    "clientNamespaceSeparators": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9.]+",
+      "replacement": "_"
+    },
+    "clientNamespaceUpperA": {
+      "identifier": "replace",
+      "pattern": "(^|[._])a",
+      "replacement": "${1}A"
+    },
+    "clientNamespaceUpperB": {
+      "identifier": "replace",
+      "pattern": "(^|[._])b",
+      "replacement": "${1}B"
+    },
+    "clientNamespaceUpperC": {
+      "identifier": "replace",
+      "pattern": "(^|[._])c",
+      "replacement": "${1}C"
+    },
+    "clientNamespaceUpperD": {
+      "identifier": "replace",
+      "pattern": "(^|[._])d",
+      "replacement": "${1}D"
+    },
+    "clientNamespaceUpperE": {
+      "identifier": "replace",
+      "pattern": "(^|[._])e",
+      "replacement": "${1}E"
+    },
+    "clientNamespaceUpperF": {
+      "identifier": "replace",
+      "pattern": "(^|[._])f",
+      "replacement": "${1}F"
+    },
+    "clientNamespaceUpperG": {
+      "identifier": "replace",
+      "pattern": "(^|[._])g",
+      "replacement": "${1}G"
+    },
+    "clientNamespaceUpperH": {
+      "identifier": "replace",
+      "pattern": "(^|[._])h",
+      "replacement": "${1}H"
+    },
+    "clientNamespaceUpperI": {
+      "identifier": "replace",
+      "pattern": "(^|[._])i",
+      "replacement": "${1}I"
+    },
+    "clientNamespaceUpperJ": {
+      "identifier": "replace",
+      "pattern": "(^|[._])j",
+      "replacement": "${1}J"
+    },
+    "clientNamespaceUpperK": {
+      "identifier": "replace",
+      "pattern": "(^|[._])k",
+      "replacement": "${1}K"
+    },
+    "clientNamespaceUpperL": {
+      "identifier": "replace",
+      "pattern": "(^|[._])l",
+      "replacement": "${1}L"
+    },
+    "clientNamespaceUpperM": {
+      "identifier": "replace",
+      "pattern": "(^|[._])m",
+      "replacement": "${1}M"
+    },
+    "clientNamespaceUpperN": {
+      "identifier": "replace",
+      "pattern": "(^|[._])n",
+      "replacement": "${1}N"
+    },
+    "clientNamespaceUpperO": {
+      "identifier": "replace",
+      "pattern": "(^|[._])o",
+      "replacement": "${1}O"
+    },
+    "clientNamespaceUpperP": {
+      "identifier": "replace",
+      "pattern": "(^|[._])p",
+      "replacement": "${1}P"
+    },
+    "clientNamespaceUpperQ": {
+      "identifier": "replace",
+      "pattern": "(^|[._])q",
+      "replacement": "${1}Q"
+    },
+    "clientNamespaceUpperR": {
+      "identifier": "replace",
+      "pattern": "(^|[._])r",
+      "replacement": "${1}R"
+    },
+    "clientNamespaceUpperS": {
+      "identifier": "replace",
+      "pattern": "(^|[._])s",
+      "replacement": "${1}S"
+    },
+    "clientNamespaceUpperT": {
+      "identifier": "replace",
+      "pattern": "(^|[._])t",
+      "replacement": "${1}T"
+    },
+    "clientNamespaceUpperU": {
+      "identifier": "replace",
+      "pattern": "(^|[._])u",
+      "replacement": "${1}U"
+    },
+    "clientNamespaceUpperV": {
+      "identifier": "replace",
+      "pattern": "(^|[._])v",
+      "replacement": "${1}V"
+    },
+    "clientNamespaceUpperW": {
+      "identifier": "replace",
+      "pattern": "(^|[._])w",
+      "replacement": "${1}W"
+    },
+    "clientNamespaceUpperX": {
+      "identifier": "replace",
+      "pattern": "(^|[._])x",
+      "replacement": "${1}X"
+    },
+    "clientNamespaceUpperY": {
+      "identifier": "replace",
+      "pattern": "(^|[._])y",
+      "replacement": "${1}Y"
+    },
+    "clientNamespaceUpperZ": {
+      "identifier": "replace",
+      "pattern": "(^|[._])z",
+      "replacement": "${1}Z"
+    },
+    "clientNamespaceJoin": {
+      "identifier": "replace",
+      "pattern": "_",
+      "replacement": ""
+    },
+    "clientNamespaceLeadingDigit": {
+      "identifier": "replace",
+      "pattern": "(^|\\.)([0-9])",
+      "replacement": "${1}N${2}"
+    },
+    "clientNamespace": {
+      "identifier": "chain",
+      "steps": [
+        "clientNamespaceSeparators",
+        "clientNamespaceUpperA",
+        "clientNamespaceUpperB",
+        "clientNamespaceUpperC",
+        "clientNamespaceUpperD",
+        "clientNamespaceUpperE",
+        "clientNamespaceUpperF",
+        "clientNamespaceUpperG",
+        "clientNamespaceUpperH",
+        "clientNamespaceUpperI",
+        "clientNamespaceUpperJ",
+        "clientNamespaceUpperK",
+        "clientNamespaceUpperL",
+        "clientNamespaceUpperM",
+        "clientNamespaceUpperN",
+        "clientNamespaceUpperO",
+        "clientNamespaceUpperP",
+        "clientNamespaceUpperQ",
+        "clientNamespaceUpperR",
+        "clientNamespaceUpperS",
+        "clientNamespaceUpperT",
+        "clientNamespaceUpperU",
+        "clientNamespaceUpperV",
+        "clientNamespaceUpperW",
+        "clientNamespaceUpperX",
+        "clientNamespaceUpperY",
+        "clientNamespaceUpperZ",
+        "clientNamespaceJoin",
+        "clientNamespaceLeadingDigit"
+      ]
+    },
     "lowerCaseInvariantWithHyphens": {
       "identifier": "chain",
       "steps": [
@@ -590,7 +777,7 @@
       "path": "Aspire-StarterApplication.1.Contracts\\Aspire-StarterApplication.1.Contracts.csproj"
     },
     {
-      "path": "Aspire-StarterApplication.1.ApiClient\\Aspire-StarterApplication.1.ApiClient.csproj"
+      "path": "Aspire-StarterApplication.1.Client\\Aspire-StarterApplication.1.Client.csproj"
     },
     {
       "path": "Aspire-StarterApplication.1.Tests\\Aspire-StarterApplication.1.Tests.csproj",

@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="Aspire-StarterApplication.1.ApiClient/Aspire-StarterApplication.1.ApiClient.csproj" />
+  <Project Path="Aspire-StarterApplication.1.Client/Aspire-StarterApplication.1.Client.csproj" />
   <Project Path="Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj" />
   <Project Path="Aspire-StarterApplication.1.AppHost/Aspire-StarterApplication.1.AppHost.csproj" />
   <Project Path="Aspire-StarterApplication.1.Contracts/Aspire-StarterApplication.1.Contracts.csproj" />
