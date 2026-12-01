@@ -13,7 +13,7 @@ using Http;
 namespace TodoApi;
 
 /** Something to do. */
-model Todo {
+model TodoItem {
   @visibility(Lifecycle.Read) id: int32;
   @minLength(1) @maxLength(100) title: string;
   isComplete: boolean;
@@ -27,20 +27,20 @@ model TodoNotFound {
 @route("/todos")
 interface Todos {
   /** Lists every to-do. */
-  @get list(): Todo[];
+  @get list(): TodoItem[];
 
   /** Gets one to-do. */
-  @get read(@path id: int32): Todo | TodoNotFound;
+  @get read(@path id: int32): TodoItem | TodoNotFound;
 
   /** Adds a to-do. */
-  @post create(@body todo: Todo): {
+  @post create(@body todo: TodoItem): {
     @statusCode status: 201;
     @header location: string;
-    @body created: Todo;
+    @body created: TodoItem;
   };
 
   /** Replaces a to-do. */
-  @put update(@path id: int32, @body todo: Todo): Todo | TodoNotFound;
+  @put update(@path id: int32, @body todo: TodoItem): TodoItem | TodoNotFound;
 
   /** Removes a to-do. */
   @delete delete(@path id: int32): NoContentResponse | TodoNotFound;

@@ -43,7 +43,7 @@ An editor shows the new types after the build.
 - Server: [Sheridan.Typespec.Aspnet](https://brianpsheridan.com/Sheridan.Typespec.Aspnet/). Set `style` in `Spec/tspconfig.yaml` to `minimal` or `controllers`.
 - Client: [`@typespec/http-client-csharp`](https://www.npmjs.com/package/@typespec/http-client-csharp), which is a prerelease. Its types are in the namespace of the spec, `TodoApi`. If you rename that namespace, update the `using` lines in `Web`.
 
-Versions are pinned in `Spec/package.json` and `Spec/package-lock.json`. If you update the client generator, check that the `System.ClientModel` version in `ApiClient` matches the one in `generated/client/src/*.csproj`.
+Versions are pinned in `Spec/package.json` and `Spec/package-lock.json`. If you update the client generator, you may also need a newer `System.ClientModel` package in `ApiClient`.
 
 ## Before production
 

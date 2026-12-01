@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "tsp compile ."
+    "generate": "node generate.mjs"
   },
   "engines": {
     "node": ">=22.0.0"

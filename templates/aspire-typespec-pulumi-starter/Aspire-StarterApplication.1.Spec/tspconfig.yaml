@@ -1,10 +1,11 @@
+output-dir: "{project-root}/generated"
 emit:
   - sheridan-typespec-aspnet
   - "@typespec/http-client-csharp"
 options:
   # The server. https://brianpsheridan.com/Sheridan.Typespec.Aspnet/
   sheridan-typespec-aspnet:
-    emitter-output-dir: "{project-root}/generated/server"
+    emitter-output-dir: "{output-dir}/server"
     # Names the generated AddTodoApi, UseTodoApi and MapTodoApi methods.
     project-name: Todo
     root-namespace: Aspire_StarterApplication._1.Contracts
@@ -13,5 +14,5 @@ options:
     scaffold-host: false
   # The client used by the Blazor frontend. Its types are in the namespace of the spec, TodoApi.
   "@typespec/http-client-csharp":
-    emitter-output-dir: "{project-root}/generated/client"
+    emitter-output-dir: "{output-dir}/client"
     package-name: TodoApi.Client

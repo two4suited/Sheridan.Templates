@@ -66,7 +66,9 @@
         "**/[Oo]bj/**",
         "**/node_modules/**",
         "**/generated/**",
-        ".template.config/**"
+        ".template.config/**",
+        "**/.staging/**",
+        "**/.generate.lock/**"
       ],
       "copyOnly": [
         "**/package-lock.json"
@@ -513,7 +515,7 @@
     "stackName": {
       "type": "derived",
       "valueSource": "name",
-      "valueTransform": "lowerCaseInvariantWithHyphens",
+      "valueTransform": "resourceName",
       "replaces": "PulumiStackName"
     },
     "hostName": {
@@ -553,6 +555,31 @@
       "identifier": "replace",
       "pattern": "-+$",
       "replacement": ""
+    },
+    "prefixLeadingDigit": {
+      "identifier": "replace",
+      "pattern": "^(?=[0-9])",
+      "replacement": "app-"
+    },
+    "replaceEmptyName": {
+      "identifier": "replace",
+      "pattern": "^$",
+      "replacement": "app"
+    },
+    "truncateName": {
+      "identifier": "replace",
+      "pattern": "^(.{60}).+$",
+      "replacement": "$1"
+    },
+    "resourceName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCaseInvariantWithHyphens",
+        "prefixLeadingDigit",
+        "replaceEmptyName",
+        "truncateName",
+        "trimTrailingHyphens"
+      ]
     }
   },
   "primaryOutputs": [

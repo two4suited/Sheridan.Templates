@@ -3,30 +3,22 @@
   <!-- Compiles the TypeSpec files into C#. Requires Node.js 22 or later. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <NodeStamp>node_modules/.restore-stamp</NodeStamp>
-    <GenerateStamp>generated/.generate-stamp</GenerateStamp>
+    <!-- Otherwise every file in node_modules is listed in the project. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
 
   <ItemGroup>
-    <SpecFile Include="**/*.tsp;tspconfig.yaml" Exclude="node_modules/**;generated/**" />
-    <None Include="@(SpecFile);package.json" />
+    <None Include="**/*.tsp" Exclude="node_modules/**;generated/**" />
+    <None Include="tspconfig.yaml;package.json;generate.mjs" />
   </ItemGroup>
 
-  <Target Name="RestoreSpecPackages" Inputs="package.json;@(_SpecLockFile)" Outputs="$(NodeStamp)">
-    <Exec Command="npm install --no-audit --no-fund" />
-    <Touch Files="$(NodeStamp)" AlwaysCreate="true" />
-  </Target>
-
-  <ItemGroup>
-    <_SpecLockFile Include="package-lock.json" Condition="Exists('package-lock.json')" />
-  </ItemGroup>
-
-  <Target Name="GenerateFromSpec" BeforeTargets="Build" DependsOnTargets="RestoreSpecPackages"
-          Inputs="@(SpecFile);$(NodeStamp)" Outputs="$(GenerateStamp)">
-    <!-- Start clean, so that nothing is left over from removed types. -->
-    <RemoveDir Directories="generated" />
-    <Exec Command="npm run generate" />
-    <Touch Files="$(GenerateStamp)" AlwaysCreate="true" />
+  <!-- Runs on every build. The script does nothing when the output is up to date. -->
+  <Target Name="GenerateFromSpec" BeforeTargets="Build">
+    <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
+    <Exec Command="node generate.mjs" />
   </Target>
 
   <Target Name="CleanGeneratedCode" AfterTargets="Clean">

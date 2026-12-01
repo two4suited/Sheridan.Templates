@@ -9,10 +9,10 @@ namespace Aspire_StarterApplication._1.ApiService.Services;
 public class TodosService : ITodosService
 {
     private readonly Lock _lock = new();
-    private readonly SortedDictionary<int, Todo> _todos = new()
+    private readonly SortedDictionary<int, TodoItem> _todos = new()
     {
-        [1] = new Todo { Id = 1, Title = "Edit main.tsp", IsComplete = false },
-        [2] = new Todo { Id = 2, Title = "Build to regenerate the code", IsComplete = false },
+        [1] = new TodoItem { Id = 1, Title = "Edit main.tsp", IsComplete = false },
+        [2] = new TodoItem { Id = 2, Title = "Build to regenerate the code", IsComplete = false },
     };
     private int _lastId = 2;
 
@@ -35,17 +35,17 @@ public class TodosService : ITodosService
         }
     }
 
-    public Task<TodosCreateResult> CreateAsync(TodoCreate todo, CancellationToken cancellationToken)
+    public Task<TodosCreateResult> CreateAsync(TodoItemCreate todo, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
-            var created = new Todo { Id = ++_lastId, Title = todo.Title, IsComplete = todo.IsComplete };
+            var created = new TodoItem { Id = ++_lastId, Title = todo.Title, IsComplete = todo.IsComplete };
             _todos[created.Id] = created;
             return Task.FromResult<TodosCreateResult>(new TodosCreateResult.Created(created, $"/todos/{created.Id}"));
         }
     }
 
-    public Task<TodosUpdateResult> UpdateAsync(int id, TodoCreateOrUpdate todo, CancellationToken cancellationToken)
+    public Task<TodosUpdateResult> UpdateAsync(int id, TodoItemCreateOrUpdate todo, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -54,7 +54,7 @@ public class TodosService : ITodosService
                 return Task.FromResult<TodosUpdateResult>(new TodosUpdateResult.NotFound());
             }
 
-            var updated = new Todo { Id = id, Title = todo.Title, IsComplete = todo.IsComplete };
+            var updated = new TodoItem { Id = id, Title = todo.Title, IsComplete = todo.IsComplete };
             _todos[id] = updated;
             return Task.FromResult<TodosUpdateResult>(new TodosUpdateResult.Ok(updated));
         }

@@ -6,3 +6,5 @@ obj/
 # TypeSpec: restored packages and generated code
 node_modules/
 generated/
+.staging/
+.generate.lock/

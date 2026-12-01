@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 @using System.ClientModel
 @using System.ComponentModel.DataAnnotations
-@inject Todos TodosClient
+@inject TodoApi.Todos TodosClient
 @inject ILogger<TodoList> Logger
 
 <PageTitle>To-dos</PageTitle>
@@ -37,7 +37,7 @@ else
     <ul class="list-group">
         @foreach (var todo in todos)
         {
-            <li class="list-group-item d-flex align-items-center gap-2" @key="todo.Id">
+            <li class="list-group-item d-flex align-items-center gap-2" @key="(todo.Id, failures)">
                 <input type="checkbox" class="form-check-input mt-0" checked="@todo.IsComplete"
                        aria-label="@($"Complete {todo.Title}")" @onchange="() => ToggleAsync(todo)" />
                 <span class="flex-grow-1 @(todo.IsComplete ? "text-decoration-line-through text-muted" : "")">@todo.Title</span>
@@ -49,35 +49,46 @@ else
 
 @code {
     private readonly NewTodo newTodo = new();
-    private IReadOnlyList<Todo>? todos;
+    private IReadOnlyList<TodoApi.TodoItem>? todos;
     private string? error;
+    // Part of each item's key, so that a failed change redraws the items as the API has them.
+    private int failures;
 
     protected override Task OnInitializedAsync() => CallApiAsync(() => Task.CompletedTask);
 
     private Task AddAsync() => CallApiAsync(async () =>
     {
-        await TodosClient.CreateAsync(new Todo(newTodo.Title!, isComplete: false));
+        await TodosClient.CreateAsync(new TodoApi.TodoItem(newTodo.Title!, isComplete: false));
         newTodo.Title = null;
     });
 
-    private Task ToggleAsync(Todo todo) => CallApiAsync(async () =>
-        await TodosClient.UpdateAsync(todo.Id, new Todo(todo.Title, !todo.IsComplete)));
+    private Task ToggleAsync(TodoApi.TodoItem todo) => CallApiAsync(async () =>
+        await TodosClient.UpdateAsync(todo.Id, new TodoApi.TodoItem(todo.Title, !todo.IsComplete)));
 
-    private Task DeleteAsync(Todo todo) => CallApiAsync(async () => await TodosClient.DeleteAsync(todo.Id));
+    private Task DeleteAsync(TodoApi.TodoItem todo) => CallApiAsync(async () => await TodosClient.DeleteAsync(todo.Id));
 
-    // Makes a change, then reloads the list.
+    // Makes a change, then reloads the list, even if the change failed.
     private async Task CallApiAsync(Func<Task> change)
     {
         error = null;
+        await TryAsync(change);
+        await TryAsync(async () => todos = (await TodosClient.GetAllAsync()).Value);
+    }
+
+    private async Task TryAsync(Func<Task> call)
+    {
         try
         {
-            await change();
-            todos = (await TodosClient.GetAllAsync()).Value;
+            await call();
         }
-        catch (Exception ex) when (ex is ClientResultException or HttpRequestException)
+        // Any failure, including a timeout or open circuit from the resilience handler.
+        catch (Exception ex)
         {
             Logger.LogWarning(ex, "A call to the API failed.");
             error = "The API call failed. Try again.";
+            failures++;
+            // Shows the error now, without waiting for the list to reload.
+            StateHasChanged();
         }
     }
 
