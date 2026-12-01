@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+
+  <!-- Compiles the TypeSpec files into C#. Requires Node.js 22 or later. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Otherwise every file in node_modules is listed in the project. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="**/*.tsp" Exclude="node_modules/**;generated/**" />
+    <None Include="tspconfig.yaml;package.json;generate.mjs" />
+  </ItemGroup>
+
+  <!-- Runs on every build. The script does nothing when the output is up to date. -->
+  <Target Name="GenerateFromSpec" BeforeTargets="Build">
+    <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
+    <Exec Command="node generate.mjs" />
+  </Target>
+
+  <Target Name="CleanGeneratedCode" AfterTargets="Clean">
+    <RemoveDir Directories="generated" />
+  </Target>
+
+</Project>

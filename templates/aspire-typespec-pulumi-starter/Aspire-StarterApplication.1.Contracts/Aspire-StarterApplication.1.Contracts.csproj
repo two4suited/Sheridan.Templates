@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not everything in a spec has a description. -->
+    <NoWarn>$(NoWarn);CS1591;CS0612;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\XmlEncodedProjectName.Spec\XmlEncodedProjectName.Spec.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The files don't exist until the Spec project has been built, so they are added here. -->
+  <Target Name="IncludeGeneratedCode" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="..\XmlEncodedProjectName.Spec\generated\server\**\*.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>
