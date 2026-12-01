@@ -1,9 +1,10 @@
 import "@typespec/http";
+import "./client.tsp";
 
 using Http;
 
 // The contract for the API. `dotnet build` generates the server code in the Contracts project
-// and the C# client in the ApiClient project from this file.
+// and the C# client in the Client project from this file.
 
 /** A small to-do list API. */
 @service(#{ title: "Todo API" })

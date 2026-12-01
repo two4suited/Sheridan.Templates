@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\XmlEncodedProjectName.ApiClient\XmlEncodedProjectName.ApiClient.csproj" />
+    <ProjectReference Include="..\XmlEncodedProjectName.Client\XmlEncodedProjectName.Client.csproj" />
     <ProjectReference Include="..\XmlEncodedProjectName.ServiceDefaults\XmlEncodedProjectName.ServiceDefaults.csproj" />
   </ItemGroup>
 

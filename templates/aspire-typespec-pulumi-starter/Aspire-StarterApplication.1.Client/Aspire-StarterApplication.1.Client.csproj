@@ -3,6 +3,8 @@
   <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- The target below lists the files, so the default items would list them a second time. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
   </PropertyGroup>
@@ -18,7 +20,7 @@
   <!-- The files don't exist until the Spec project has been built, so they are added here. -->
   <Target Name="IncludeGeneratedCode" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
     <ItemGroup>
-      <Compile Include="..\XmlEncodedProjectName.Spec\generated\client\src\**\*.cs" />
+      <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
     </ItemGroup>
   </Target>
 

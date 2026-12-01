@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 @using System.ClientModel
 @using System.ComponentModel.DataAnnotations
-@inject TodoApi.Todos TodosClient
+@inject Todos TodosClient
 @inject ILogger<TodoList> Logger
 
 <PageTitle>To-dos</PageTitle>
@@ -49,7 +49,7 @@ else
 
 @code {
     private readonly NewTodo newTodo = new();
-    private IReadOnlyList<TodoApi.TodoItem>? todos;
+    private IReadOnlyList<TodoItem>? todos;
     private string? error;
     // Part of each item's key, so that a failed change redraws the items as the API has them.
     private int failures;
@@ -58,14 +58,14 @@ else
 
     private Task AddAsync() => CallApiAsync(async () =>
     {
-        await TodosClient.CreateAsync(new TodoApi.TodoItem(newTodo.Title!, isComplete: false));
+        await TodosClient.CreateAsync(new TodoItem(newTodo.Title!, isComplete: false));
         newTodo.Title = null;
     });
 
-    private Task ToggleAsync(TodoApi.TodoItem todo) => CallApiAsync(async () =>
-        await TodosClient.UpdateAsync(todo.Id, new TodoApi.TodoItem(todo.Title, !todo.IsComplete)));
+    private Task ToggleAsync(TodoItem todo) => CallApiAsync(async () =>
+        await TodosClient.UpdateAsync(todo.Id, new TodoItem(todo.Title, !todo.IsComplete)));
 
-    private Task DeleteAsync(TodoApi.TodoItem todo) => CallApiAsync(async () => await TodosClient.DeleteAsync(todo.Id));
+    private Task DeleteAsync(TodoItem todo) => CallApiAsync(async () => await TodosClient.DeleteAsync(todo.Id));
 
     // Makes a change, then reloads the list, even if the change failed.
     private async Task CallApiAsync(Func<Task> change)

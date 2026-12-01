@@ -7,22 +7,112 @@
     <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The compiler writes here. This matches output-dir in tspconfig.yaml. -->
+    <_TspOutput>obj\tsp</_TspOutput>
+    <_TspStamp>obj\tsp.stamp</_TspStamp>
+    <_NpmStamp>node_modules\.restore-stamp</_NpmStamp>
+    <!-- Lists the generated client files, so that only those are ever replaced or deleted. -->
+    <_GeneratedList>.generated.txt</_GeneratedList>
+    <_ContractsDir>..\XmlEncodedProjectName.Contracts</_ContractsDir>
+    <_ClientDir>..\XmlEncodedProjectName.Client</_ClientDir>
+    <!-- The server emitter writes this list of its files, and only ever replaces or deletes those. -->
+    <_ServerManifest>$(_ContractsDir)\.sheridan-typespec-aspnet-manifest.json</_ServerManifest>
+  </PropertyGroup>
+
   <ItemGroup>
-    <None Include="**/*.tsp" Exclude="node_modules/**;generated/**" />
-    <None Include="tspconfig.yaml;package.json;generate.mjs" />
+    <TypeSpecFile Include="**\*.tsp" Exclude="node_modules\**" />
+    <None Include="@(TypeSpecFile);tspconfig.yaml;package.json" />
   </ItemGroup>
 
-  <!-- Runs on every build. The script does nothing when the output is up to date. -->
-  <Target Name="GenerateFromSpec" BeforeTargets="Build">
+  <Target Name="RestoreTypeSpecPackages" Inputs="package.json;package-lock.json" Outputs="$(_NpmStamp)">
     <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_NodeExitCode" />
     </Exec>
     <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
-    <Exec Command="node generate.mjs" />
+    <Exec Command="npm install --no-audit --no-fund" />
+    <Touch Files="$(_NpmStamp)" AlwaysCreate="true" />
   </Target>
 
-  <Target Name="CleanGeneratedCode" AfterTargets="Clean">
-    <RemoveDir Directories="generated" />
+  <!--
+    Conditions on item lists go through a property. The template engine evaluates a condition
+    without a property in it when creating a project, which removes the condition.
+  -->
+
+  <Target Name="ReadServerFiles">
+    <PropertyGroup Condition="Exists('$(_ServerManifest)')">
+      <_ServerManifestText>$([System.IO.File]::ReadAllText('$(_ServerManifest)'))</_ServerManifestText>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_ServerManifestText)' != ''">
+      <_ServerName Include="$([System.Text.RegularExpressions.Regex]::Matches($(_ServerManifestText), `[^&quot;]+\.cs`))" />
+      <_ServerFile Include="@(_ServerName->'$(_ContractsDir)\%(Identity)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Generates again if a generated file has been deleted. -->
+  <Target Name="CheckGeneratedCode" DependsOnTargets="ReadServerFiles">
+    <ReadLinesFromFile File="$(_GeneratedList)">
+      <Output TaskParameter="Lines" ItemName="_ListedFile" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_MissingFile Include="@(_ListedFile);@(_ServerFile)" Condition="!Exists('%(Identity)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_MissingFiles>@(_MissingFile)</_MissingFiles>
+    </PropertyGroup>
+    <Delete Condition="'$(_MissingFiles)' != '' Or !Exists('$(_GeneratedList)') Or !Exists('$(_ServerManifest)')" Files="$(_TspStamp)" />
+  </Target>
+
+  <!--
+    Runs on every build, and is skipped when the TypeSpec files have not changed. The server emitter
+    writes into the Contracts project. The client is compiled into obj and then copied, as its emitter
+    cannot write into a project of your own.
+  -->
+  <Target Name="GenerateFromSpec"
+          BeforeTargets="Build"
+          DependsOnTargets="RestoreTypeSpecPackages;CheckGeneratedCode"
+          Inputs="@(TypeSpecFile);tspconfig.yaml;package.json;package-lock.json;$(MSBuildProjectFile)"
+          Outputs="$(_TspStamp)">
+    <RemoveDir Directories="$(_TspOutput)" />
+    <Exec Command="node node_modules/@typespec/compiler/cmd/tsp.js compile . --pretty false" />
+
+    <ItemGroup>
+      <_ClientOutput Include="$(_TspOutput)\client\src\Generated\**\*" />
+      <_NewFile Include="@(_ClientOutput->'$(_ClientDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_ClientOutputs>@(_ClientOutput)</_ClientOutputs>
+    </PropertyGroup>
+    <Error Condition="'$(_ClientOutputs)' == ''" Text="The TypeSpec compiler did not write the client to $(_TspOutput)." />
+
+    <!-- Replaces the client files of the previous run. Any other file in the way was written by hand. -->
+    <ReadLinesFromFile File="$(_GeneratedList)">
+      <Output TaskParameter="Lines" ItemName="_OldFile" />
+    </ReadLinesFromFile>
+    <Delete Files="@(_OldFile)" />
+    <ItemGroup>
+      <_TakenFile Include="@(_NewFile)" Condition="Exists('%(Identity)')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_TakenFiles>@(_TakenFile)</_TakenFiles>
+    </PropertyGroup>
+    <Error Condition="'$(_TakenFiles)' != ''" Text="These files were not generated, so they were not overwritten. Rename or delete them: $(_TakenFiles)" />
+
+    <!-- Listed before copying, so that a stopped build loses track of none. -->
+    <WriteLinesToFile File="$(_GeneratedList)" Lines="@(_NewFile)" Overwrite="true" />
+    <Copy SourceFiles="@(_ClientOutput)" DestinationFiles="@(_ClientOutput->'$(_ClientDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+
+    <!-- Only the copied files are used. The emitters' project files would confuse editors. -->
+    <RemoveDir Directories="$(_TspOutput)" />
+    <Touch Files="$(_TspStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="CleanGeneratedCode" AfterTargets="Clean" DependsOnTargets="ReadServerFiles">
+    <ReadLinesFromFile File="$(_GeneratedList)">
+      <Output TaskParameter="Lines" ItemName="_CleanFile" />
+    </ReadLinesFromFile>
+    <Delete Files="@(_CleanFile);@(_ServerFile);$(_ServerManifest);$(_GeneratedList);$(_TspStamp)" />
+    <RemoveDir Directories="$(_TspOutput)" />
   </Target>
 
 </Project>

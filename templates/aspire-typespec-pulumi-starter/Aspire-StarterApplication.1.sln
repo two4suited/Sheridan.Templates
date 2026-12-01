@@ -18,7 +18,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Aspire-StarterApplication.1
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Aspire-StarterApplication.1.Contracts", "Aspire-StarterApplication.1.Contracts\Aspire-StarterApplication.1.Contracts.csproj", "{D2A4B8E3-6C9F-4A1B-8D4E-3F7C2B9A5E81}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Aspire-StarterApplication.1.ApiClient", "Aspire-StarterApplication.1.ApiClient\Aspire-StarterApplication.1.ApiClient.csproj", "{E3B5C9F4-7DA0-4B2C-9E5F-408D3CAB6F92}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Aspire-StarterApplication.1.Client", "Aspire-StarterApplication.1.Client\Aspire-StarterApplication.1.Client.csproj", "{E3B5C9F4-7DA0-4B2C-9E5F-408D3CAB6F92}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

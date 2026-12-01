@@ -1,18 +1,22 @@
-output-dir: "{project-root}/generated"
+# The Spec project copies the client from here into the Client project.
+output-dir: "{project-root}/obj/tsp"
 emit:
   - sheridan-typespec-aspnet
   - "@typespec/http-client-csharp"
 options:
   # The server. https://brianpsheridan.com/Sheridan.Typespec.Aspnet/
   sheridan-typespec-aspnet:
-    emitter-output-dir: "{output-dir}/server"
+    # The server is written straight into the Contracts project.
+    emitter-output-dir: "{project-root}/../Aspire-StarterApplication.1.Contracts"
+    generated-folder: false
+    generated-project: false
     # Names the generated AddTodoApi, UseTodoApi and MapTodoApi methods.
     project-name: Todo
     root-namespace: Aspire_StarterApplication._1.Contracts
     style: minimal
     # The ApiService project is the host, so none is scaffolded.
     scaffold-host: false
-  # The client used by the Blazor frontend. Its types are in the namespace of the spec, TodoApi.
+  # The client used by the Blazor frontend. client.tsp sets its namespace, ClientNamespaceRoot.Client.
   "@typespec/http-client-csharp":
     emitter-output-dir: "{output-dir}/client"
-    package-name: TodoApi.Client
+    package-name: ClientNamespaceRoot.Client

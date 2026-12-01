@@ -1,5 +1,5 @@
 using System.ClientModel.Primitives;
-using TodoApi;
+using ClientNamespaceRoot.Client;
 using Aspire_StarterApplication._1.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
