@@ -6,7 +6,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // The Pulumi stack that provisions the Azure resources below. `aspire publish` generates the
 // Pulumi program; `aspire deploy` runs `pulumi up`. Requires the Pulumi CLI (`pulumi login`).
-builder.AddPulumiStack("Aspire-StarterApplication.1");
+builder.AddPulumiStack("PulumiStackName");
 
 #if UseRedisCache
 var cache = builder.AddPulumiAzureManagedRedis("cache")

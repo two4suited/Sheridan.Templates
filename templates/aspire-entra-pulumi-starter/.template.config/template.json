@@ -368,9 +368,34 @@
       "valueSource": "name",
       "valueTransform": "lowerCaseInvariantWithHyphens",
       "replaces": "LocalhostTldHostNamePrefix"
+    },
+    "stackName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "aspireResourceName",
+      "replaces": "PulumiStackName"
     }
   },
   "forms": {
+    "aspireResourceName": {
+      "identifier": "chain",
+      "steps": [
+        "lowerCaseInvariantWithHyphens",
+        "prefixIfNotStartingWithLetter",
+        "truncateToResourceNameLength",
+        "trimTrailingHyphens"
+      ]
+    },
+    "prefixIfNotStartingWithLetter": {
+      "identifier": "replace",
+      "pattern": "^(?![a-z])",
+      "replacement": "app-"
+    },
+    "truncateToResourceNameLength": {
+      "identifier": "replace",
+      "pattern": "^(.{64}).+$",
+      "replacement": "$1"
+    },
     "lowerCaseInvariantWithHyphens": {
       "identifier": "chain",
       "steps": [
