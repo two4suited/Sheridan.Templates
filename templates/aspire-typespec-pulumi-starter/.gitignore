@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+
+# TypeSpec: restored packages and generated code
+node_modules/
+generated/

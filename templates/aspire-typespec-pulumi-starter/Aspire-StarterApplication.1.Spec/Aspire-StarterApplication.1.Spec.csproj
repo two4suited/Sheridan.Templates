@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+
+  <!-- Compiles the TypeSpec files into C#. Requires Node.js 22 or later. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <NodeStamp>node_modules/.restore-stamp</NodeStamp>
+    <GenerateStamp>generated/.generate-stamp</GenerateStamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SpecFile Include="**/*.tsp;tspconfig.yaml" Exclude="node_modules/**;generated/**" />
+    <None Include="@(SpecFile);package.json" />
+  </ItemGroup>
+
+  <Target Name="RestoreSpecPackages" Inputs="package.json;@(_SpecLockFile)" Outputs="$(NodeStamp)">
+    <Exec Command="npm install --no-audit --no-fund" />
+    <Touch Files="$(NodeStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <ItemGroup>
+    <_SpecLockFile Include="package-lock.json" Condition="Exists('package-lock.json')" />
+  </ItemGroup>
+
+  <Target Name="GenerateFromSpec" BeforeTargets="Build" DependsOnTargets="RestoreSpecPackages"
+          Inputs="@(SpecFile);$(NodeStamp)" Outputs="$(GenerateStamp)">
+    <!-- Start clean, so that nothing is left over from removed types. -->
+    <RemoveDir Directories="generated" />
+    <Exec Command="npm run generate" />
+    <Touch Files="$(GenerateStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="CleanGeneratedCode" AfterTargets="Clean">
+    <RemoveDir Directories="generated" />
+  </Target>
+
+</Project>

@@ -18,6 +18,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-azure-pulumi-starter`](templates/aspire-azure-pulumi-starter): Blazor frontend and ASP.NET Core API on Azure Container Apps, with optional Azure Managed Redis.
 - [`aspire-aks-pulumi-starter`](templates/aspire-aks-pulumi-starter): The same starter on Azure Kubernetes Service, with a VNet, Application Gateway for Containers and Let's Encrypt TLS. The Azure infrastructure is only declared when publishing or deploying.
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Entra app registrations are provisioned by Pulumi on deploy, so local runs use placeholder `AzureAd` settings in each service's `appsettings.Development.json` (replace them to sign in locally).
+- [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (`--api-style minimal|controllers`) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
 
 Based on the templates in [Azure/aspire-templates](https://github.com/Azure/aspire-templates) (MIT).
 
@@ -25,7 +26,7 @@ Based on the templates in [Azure/aspire-templates](https://github.com/Azure/aspi
 
 [`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates). For each template, it creates an app with `aspire new --template-path`, starts it with `aspire run`, and checks that all resources reach a running and healthy state without logging errors.
 
-Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`) and the .NET 10 SDK.
+Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), and, for the TypeSpec template, Node.js 22 or later.
 
 ```shell
 dotnet test --project tests/Aspire.Templates.Tests

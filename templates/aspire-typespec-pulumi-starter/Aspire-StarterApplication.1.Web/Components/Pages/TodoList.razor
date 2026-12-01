@@ -1,0 +1,90 @@
+@page "/todos"
+@rendermode InteractiveServer
+@using System.ClientModel
+@using System.ComponentModel.DataAnnotations
+@inject Todos TodosClient
+@inject ILogger<TodoList> Logger
+
+<PageTitle>To-dos</PageTitle>
+
+<h1>To-dos</h1>
+
+<p>This component calls the API with the client generated from the TypeSpec files.</p>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<EditForm Model="newTodo" OnValidSubmit="AddAsync" FormName="add-todo" class="mb-3">
+    <DataAnnotationsValidator />
+    <div class="input-group">
+        <InputText @bind-Value="newTodo.Title" class="form-control" placeholder="What needs doing?" aria-label="Title" />
+        <button type="submit" class="btn btn-primary">Add</button>
+    </div>
+    <ValidationMessage For="() => newTodo.Title" />
+</EditForm>
+
+@if (todos is null)
+{
+    @if (error is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var todo in todos)
+        {
+            <li class="list-group-item d-flex align-items-center gap-2" @key="todo.Id">
+                <input type="checkbox" class="form-check-input mt-0" checked="@todo.IsComplete"
+                       aria-label="@($"Complete {todo.Title}")" @onchange="() => ToggleAsync(todo)" />
+                <span class="flex-grow-1 @(todo.IsComplete ? "text-decoration-line-through text-muted" : "")">@todo.Title</span>
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(todo)">Delete</button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private readonly NewTodo newTodo = new();
+    private IReadOnlyList<Todo>? todos;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => CallApiAsync(() => Task.CompletedTask);
+
+    private Task AddAsync() => CallApiAsync(async () =>
+    {
+        await TodosClient.CreateAsync(new Todo(newTodo.Title!, isComplete: false));
+        newTodo.Title = null;
+    });
+
+    private Task ToggleAsync(Todo todo) => CallApiAsync(async () =>
+        await TodosClient.UpdateAsync(todo.Id, new Todo(todo.Title, !todo.IsComplete)));
+
+    private Task DeleteAsync(Todo todo) => CallApiAsync(async () => await TodosClient.DeleteAsync(todo.Id));
+
+    // Makes a change, then reloads the list.
+    private async Task CallApiAsync(Func<Task> change)
+    {
+        error = null;
+        try
+        {
+            await change();
+            todos = (await TodosClient.GetAllAsync()).Value;
+        }
+        catch (Exception ex) when (ex is ClientResultException or HttpRequestException)
+        {
+            Logger.LogWarning(ex, "A call to the API failed.");
+            error = "The API call failed. Try again.";
+        }
+    }
+
+    private sealed class NewTodo
+    {
+        // The same limits as in main.tsp.
+        [Required, StringLength(100)]
+        public string? Title { get; set; }
+    }
+}
