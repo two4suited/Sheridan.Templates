@@ -22,8 +22,6 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 
 Every template creates a `.slnx` solution that lists the app's projects.
 
-Based on the templates in [Azure/aspire-templates](https://github.com/Azure/aspire-templates) (MIT).
-
 ## Testing
 
 [`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates). For each template, it creates an app with `aspire new --template-path`, checks that its `.slnx` solution lists every project, starts it with `aspire run`, and checks that all resources reach a running and healthy state without logging errors.
@@ -35,3 +33,7 @@ dotnet test --project tests/Aspire.Templates.Tests
 ```
 
 Set `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` to change how long resources may take to start (default: 300).
+
+## License
+
+[MIT](LICENSE). The templates are based on the ones in [Azure/aspire-templates](https://github.com/Azure/aspire-templates) (MIT) and include Bootstrap; see the [third-party notices](THIRD-PARTY-NOTICES.md).

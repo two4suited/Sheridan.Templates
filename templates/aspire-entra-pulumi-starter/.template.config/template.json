@@ -26,7 +26,7 @@
   },
   "precedence": "9000",
   "identity": "Sheridan.Aspire.Templates.PulumiEntraStarter.CSharp",
-  "thirdPartyNotices": "https://aka.ms/aspire/third-party-notices",
+  "thirdPartyNotices": "https://github.com/two4suited/Sheridan.Templates/blob/main/THIRD-PARTY-NOTICES.md",
   "groupIdentity": "Sheridan.Aspire.PulumiEntraStarter",
   "guids": [
     "FD6CA176-4F2E-481C-AC22-11713FD55BC9"
