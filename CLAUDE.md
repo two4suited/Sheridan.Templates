@@ -1,0 +1,21 @@
+# Sheridan.Templates
+
+`dotnet new` and `aspire new` templates for Aspire apps that provision Azure with Pulumi. See [README.md](README.md) for the templates and how to test them.
+
+Run the tests before opening a pull request that changes a template or the tests. No workflow runs them on GitHub yet:
+
+```shell
+dotnet test --project tests/Aspire.Templates.Tests
+```
+
+## Triaging issues
+
+Use the `triage-issues` skill (`.claude/skills/triage-issues/SKILL.md`) to label and prioritise issues. This repository has no numbered releases, so issues get no version label.
+
+## Pull requests
+
+Follow the `review-and-merge` skill (`.claude/skills/review-and-merge/SKILL.md`) for every pull request: a separate Claude Opus subagent reviews it, the findings are fixed, and it is merged. Brian doesn't review pull requests, so don't ask for a review or leave a finished one open.
+
+## Changing these skills
+
+Both skills are copies. Change them in [Sheridan.Skills](https://github.com/two4suited/Sheridan.Skills/tree/main/skills) first, then copy the file here.
