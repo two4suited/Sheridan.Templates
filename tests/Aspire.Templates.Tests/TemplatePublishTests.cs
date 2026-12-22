@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
 using YamlDotNet.RepresentationModel;
@@ -48,6 +49,11 @@ public class TemplatePublishTests(TemplateHive hive)
     [Fact]
     public Task Aks_WithRedisCache() => BuildAndPublishAsync(Aks, ["--use-redis-cache"], check: AssertAksSettings);
 
+    [Theory]
+    [InlineData("--no-https")]
+    [InlineData("--localhost-tld")]
+    public Task Aks_WithOption(string option) => BuildAndPublishAsync(Aks, [option], check: AssertAksSettings);
+
     [Fact]
     public Task Entra_WithDefaults() => BuildAndPublishAsync(Entra, check: AssertEntraSettings);
 
@@ -59,8 +65,10 @@ public class TemplatePublishTests(TemplateHive hive)
     [Fact]
     public Task Entra_WithLocalhostTld() => BuildAndPublishAsync(Entra, ["--localhost-tld"], check: AssertEntraSettings);
 
-    [Fact]
-    public Task TypeSpec_WithoutHttps() => BuildAndPublishAsync(TypeSpec, ["--no-https"]);
+    [Theory]
+    [InlineData("--no-https")]
+    [InlineData("--localhost-tld")]
+    public Task TypeSpec_WithOption(string option) => BuildAndPublishAsync(TypeSpec, [option]);
 
     [Theory]
     [InlineData("minimal")]
@@ -111,6 +119,29 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.NotEmpty(references);
         Assert.All(references, line => Assert.Matches("Version=\"[0-9.]+\"", line));
     }
+
+    /// <summary>
+    /// <c>aspire new</c> replaces this version by the latest one, which only works while the projects contain the same text.
+    /// Dependabot updates the projects only, so change <c>template.json</c> by hand in its pull request.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AllTemplates))]
+    public void Template_ReplacesTheAspireVersionInItsProjects(string template)
+    {
+        var directory = Path.Combine(Templates.Directory, template);
+        var symbol = JsonNode.Parse(File.ReadAllText(Path.Combine(directory, ".template.config", "template.json")))!["symbols"]!["AspirePackagesVersion"]!;
+        var version = (string)symbol["replaces"]!;
+        Assert.Equal(version, (string?)symbol["defaultValue"]);
+
+        var references = Directory.EnumerateFiles(directory, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(File.ReadLines)
+            .Where(line => line.Contains("Include=\"Aspire.", StringComparison.Ordinal) && line.Contains("Version=", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(references);
+        Assert.All(references, line => Assert.Contains($" Version=\"{version}\"", line, StringComparison.Ordinal));
+    }
+
+    public static TheoryData<string> AllTemplates() => new(Templates.Names);
 
     private static void AssertAksSettings(PublishedApp app)
     {
