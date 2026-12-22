@@ -41,9 +41,9 @@
     "AspirePackagesVersion": {
       "type": "parameter",
       "datatype": "string",
-      "defaultValue": "17.0.0",
+      "defaultValue": "17.0.2",
       "description": "The shared version of Aspire packages.",
-      "replaces": "17.0.0",
+      "replaces": "17.0.2",
       "onlyIf": [{
         "after": " Version=\"",
         "before": "\""

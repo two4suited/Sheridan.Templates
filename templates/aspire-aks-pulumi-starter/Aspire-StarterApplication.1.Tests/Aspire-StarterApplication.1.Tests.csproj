@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.Testing" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.Testing" Version="17.0.2" />
     <!--#if (TestFx == "MSTest") -->
     <PackageReference Include="MSTest" Version="4.5.3" />
     <!--#endif-->
