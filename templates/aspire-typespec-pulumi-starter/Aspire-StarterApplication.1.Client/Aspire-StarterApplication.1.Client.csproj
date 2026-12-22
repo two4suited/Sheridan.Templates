@@ -2,7 +2,7 @@
 
   <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <!-- The target below lists the files, so the default items would list them a second time. -->
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ImplicitUsings>disable</ImplicitUsings>

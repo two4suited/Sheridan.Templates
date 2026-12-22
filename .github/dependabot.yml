@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /templates/*/*
+      - /tests/*
+    schedule:
+      interval: weekly
+    groups:
+      # The packages of a release need each other's versions.
+      sheridan-aspire-pulumi:
+        patterns: ["Sheridan.Aspire.Pulumi*"]
+      aspire:
+        patterns: ["Aspire.*"]
+      nuget:
+        patterns: ["*"]
+        exclude-patterns: ["Sheridan.Aspire.Pulumi*", "Aspire.*"]
+  - package-ecosystem: npm
+    directory: /templates/aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Spec
+    schedule:
+      interval: weekly
+    groups:
+      # The emitters depend on matching versions of the TypeSpec compiler and libraries.
+      typespec:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

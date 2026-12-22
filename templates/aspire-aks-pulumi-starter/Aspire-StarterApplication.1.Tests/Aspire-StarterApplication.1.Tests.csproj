@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -19,20 +19,29 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" Version="17.0.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" Condition=" $(TestFx) == 'NUnit' " />
-    <PackageReference Include="MSTest" Version="4.4.0" Condition=" $(TestFx) == 'MSTest' " />
-    <PackageReference Include="NUnit" Version="4.6.1" Condition=" $(TestFx) == 'NUnit' " />
-    <PackageReference Include="NUnit.Analyzers" Version="4.14.0" Condition=" $(TestFx) == 'NUnit' " />
-    <PackageReference Include="NUnit3TestAdapter" Version="6.3.0" Condition=" $(TestFx) == 'NUnit' " />
-    <!--#if (IsXunit) -->
-    <!--#if (XUnitVersion != "v3mtp") -->
-    <PackageReference Include="coverlet.collector" Version="10.0.1" />
+    <!--#if (TestFx == "MSTest") -->
+    <PackageReference Include="MSTest" Version="4.4.0" />
+    <!--#endif-->
+    <!--#if (TestFx == "NUnit" || (TestFx == "xUnit.net" && XUnitVersion != "v3mtp")) -->
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
+    <!--#endif-->
+    <!--#if (TestFx == "NUnit") -->
+    <PackageReference Include="NUnit" Version="4.6.1" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.3.0" />
+    <!--#endif-->
+    <!--#if (TestFx == "xUnit.net" && XUnitVersion != "v3mtp") -->
+    <PackageReference Include="coverlet.collector" Version="10.0.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0" />
     <!--#endif-->
-    <PackageReference Include="xunit" Version="2.9.3"  Condition=" $(XUnitVersion) == 'v2' "/>
-    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.0" Condition=" $(XUnitVersion) == 'v3' " />
-    <PackageReference Include="xunit.v3" Version="4.0.0" Condition=" $(XUnitVersion) == 'v3mtp' " />
+    <!--#if (TestFx == "xUnit.net" && XUnitVersion == "v2") -->
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <!--#endif-->
+    <!--#if (TestFx == "xUnit.net" && XUnitVersion == "v3") -->
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.0" />
+    <!--#endif-->
+    <!--#if (TestFx == "xUnit.net" && XUnitVersion == "v3mtp") -->
+    <PackageReference Include="xunit.v3" Version="4.0.0" />
     <!--#endif-->
   </ItemGroup>
 

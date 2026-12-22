@@ -22,16 +22,28 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 
 Every template creates a `.slnx` solution that lists the app's projects.
 
-Based on the templates in [Azure/aspire-templates](https://github.com/Azure/aspire-templates) (MIT).
-
 ## Testing
 
-[`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates). For each template, it creates an app with `aspire new --template-path`, checks that its `.slnx` solution lists every project, starts it with `aspire run`, and checks that all resources reach a running and healthy state without logging errors.
+[`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates):
 
-Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), and, for the TypeSpec template, Node.js 22 or later.
+- **Run:** creates an app with `aspire new --template-path` (or `dotnet new`, for the apps with a Redis cache), checks that its `.slnx` solution lists every project, starts it with `aspire run`, checks that all resources reach a running and healthy state without logging errors, and opens its pages.
+- **Publish:** creates apps with `dotnet new` for the options of the templates and for different names, builds them with warnings as errors, and checks the Pulumi program that `aspire publish` writes. Nothing is deployed.
+- **Test projects:** runs `dotnet test` in an app for each test framework.
+
+Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), for the TypeSpec template, Node.js 22 or later, and, for the apps with a Redis cache, Docker. Without Docker those tests are skipped.
 
 ```shell
 dotnet test --project tests/Aspire.Templates.Tests
 ```
 
 Set `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` to change how long resources may take to start (default: 300).
+
+The [Tests workflow](.github/workflows/test.yml) runs them on every pull request.
+
+## Versions
+
+There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match.
+
+## License
+
+[MIT](LICENSE). The templates are based on the ones in [Azure/aspire-templates](https://github.com/Azure/aspire-templates) (MIT) and include Bootstrap; see the [third-party notices](THIRD-PARTY-NOTICES.md).
