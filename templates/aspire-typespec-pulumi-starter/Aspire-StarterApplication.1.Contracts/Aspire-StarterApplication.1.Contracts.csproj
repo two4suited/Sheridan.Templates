@@ -14,6 +14,10 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The generated code uses this when the spec turns on authentication, for example with @useAuth(BearerAuth). -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <!-- The package above uses 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg). Remove this once it uses a fixed version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
   </ItemGroup>
 

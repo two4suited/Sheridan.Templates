@@ -45,6 +45,49 @@ An editor shows the new types after the build.
 
 Versions are pinned in `Spec/package.json` and `Spec/package-lock.json`. If you update the client generator, you may also need a newer `System.ClientModel` package in `Client`.
 
+## Add authentication
+
+The sample API allows anonymous calls. To require a bearer token (JWT):
+
+1. In `Spec/main.tsp`, replace `@useAuth(NoAuth)` with `@useAuth(BearerAuth)`, and remove the comment and the `#suppress` line above it.
+2. Tell the API whose tokens to accept, in the configuration section `Authentication:Schemes:BearerAuth`. It doesn't start without this. For an identity provider, set the authority and the audience, for example in `ApiService/appsettings.json`:
+
+   ```json
+   "Authentication": {
+     "Schemes": {
+       "BearerAuth": {
+         "Authority": "https://login.example.com/",
+         "ValidAudiences": [ "todo-api" ]
+       }
+     }
+   }
+   ```
+
+   To try it locally without an identity provider, let the .NET SDK issue a token instead. This also writes the settings that make the API accept it:
+
+   ```shell
+   dotnet user-jwts create --project Aspire-StarterApplication.1.ApiService --scheme BearerAuth --output token
+   ```
+
+3. The generated client now asks for a credential, so `Web` no longer compiles. In `Web/Program.cs`, add `using System.ClientModel;` and pass the token to the client:
+
+   ```csharp
+   var token = builder.Configuration["TodoApi:Token"]
+       ?? throw new InvalidOperationException("TodoApi:Token must contain a token for the API.");
+   return new TodoApiClient(endpoint, new ApiKeyCredential(token), options).GetTodosClient();
+   ```
+
+   For the local token, store it in the user secrets of `Web`:
+
+   ```shell
+   dotnet user-secrets init --project Aspire-StarterApplication.1.Web
+   dotnet user-secrets set TodoApi:Token <token> --project Aspire-StarterApplication.1.Web
+   ```
+
+User secrets only apply to local runs. For a deployed app, set `TodoApi__Token` on the frontend in the AppHost, from a secret parameter.
+
+This sends the same token for every user of the frontend. To call the API as the signed-in user, sign users in and create the client with their access token.
+
 ## Before production
 
-The sample API allows anonymous calls (`@useAuth(NoAuth)`) and keeps its data in memory, which is lost on restart and not shared between replicas.
+The sample API allows anonymous calls (see [Add authentication](#add-authentication)) and keeps its data in memory, which is lost on restart and not shared between replicas.
