@@ -44,6 +44,12 @@
           "exclude": [
             "Aspire-StarterApplication.1.Tests/**/*.*"
           ]
+        },
+        {
+          "condition": "(TestFx != MSTest && !(TestFx == xUnit.net && XUnitVersion == v3mtp))",
+          "exclude": [
+            "global.json"
+          ]
         }
       ]
     }
