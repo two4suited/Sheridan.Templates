@@ -13,7 +13,7 @@ namespace Aspire_StarterApplication._1.Web;
 /// </summary>
 public static class UserPhotoEndpoints
 {
-    // The DownstreamApis entry the AppHost configures from the frontend's Microsoft Graph API permissions.
+    // Optional overrides, such as another Graph cloud. By default the Graph client uses the global endpoint and User.Read.
     public const string GraphConfigurationSection = "DownstreamApis:MicrosoftGraph";
 
     public const string PhotoPath = "/user/photo";

@@ -8,9 +8,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
+// When deployed, the frontend proves its identity to Microsoft Entra ID with its managed identity instead of a client secret.
+// Container Apps sets AZURE_CLIENT_ID to the client ID of that identity.
+if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetSection("AzureAd:ClientCredentials").Exists())
+{
+    builder.Configuration["AzureAd:ClientCredentials:0:SourceType"] = "SignedAssertionFromManagedIdentity";
+    builder.Configuration["AzureAd:ClientCredentials:0:ManagedIdentityClientId"] = builder.Configuration["AZURE_CLIENT_ID"];
+}
+
 // Sign users in with Microsoft Entra ID and acquire access tokens to call the API service.
-// The AzureAd and DownstreamApis configuration sections are provided by the AppHost from the
-// frontend's Entra ID app registration, including the Microsoft Graph base URL and scopes.
+// The AppHost provides the AzureAd section and the API's scopes from the frontend's Entra ID app registration.
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApp(builder.Configuration)
     .EnableTokenAcquisitionToCallDownstreamApi([$"{builder.Configuration["AzureAd:ClientId"]}/.default"])
@@ -37,7 +44,7 @@ builder.Services.AddHttpClient<WeatherApiClient>(client =>
         client.BaseAddress = new("https+http://apiservice");
     })
     // Attaches an access token for the signed-in user, with the API's scopes, to each request.
-    .AddMicrosoftIdentityMessageHandler(builder.Configuration.GetSection("DownstreamApis:apiservice"));
+    .AddMicrosoftIdentityMessageHandler(builder.Configuration.GetSection("DownstreamApis:apiservice-entra"));
 
 var app = builder.Build();
 

@@ -11,26 +11,21 @@ builder.AddPulumiStack("PulumiStackName");
 var env = builder.AddPulumiAzureContainerAppEnvironment("env");
 
 // Entra ID app registration for the API. It exposes the "access_as_user" delegated scope.
-// Pulumi creates the registrations when the stack is deployed, so they are hidden and not referenced in run mode.
-// Locally, the services use the placeholder AzureAd settings in their appsettings.Development.json.
+// Pulumi creates the registrations when the stack is deployed. Local runs create nothing: the services use the placeholder
+// AzureAd settings in their appsettings.Development.json until you add the IDs to this project's user secrets (see README.md).
 var apiEntra = builder.AddPulumiEntraId("apiservice-entra")
-    .HideInRunMode()
+    .WithApplicationIdUri()
     .WithScope("access_as_user", "Access the weather API on behalf of the signed-in user");
 
 var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj")
     .WithComputeEnvironment(env)
-    .WithHttpHealthCheck("/health");
-
-if (!builder.ExecutionContext.IsRunMode)
-{
-    apiService.WithReference(apiEntra);
-}
+    .WithHttpHealthCheck("/health")
+    .WithReference(apiEntra);
 
 // Entra ID app registration for the web frontend. It signs users in and calls the API on their behalf.
 // It also reads the signed-in user's profile photo from Microsoft Graph.
 // When deployed it authenticates with a managed identity.
 var webEntra = builder.AddPulumiEntraId("webfrontend-entra")
-    .HideInRunMode()
     .WithApiPermissions(apiEntra, "access_as_user")
     .WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("User.Read"))
     .PublishWithFederatedManagedIdentityCredential(builder.CreateResourceBuilder<IPulumiManagedIdentityResource>(env.Resource));
@@ -40,15 +35,27 @@ var webFrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterAppl
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(apiService)
-    .WaitFor(apiService);
+    .WaitFor(apiService)
+    .WithReference(webEntra);
 
-if (!builder.ExecutionContext.IsRunMode)
+// Redirect URIs for the web frontend's sign-in: the deployed frontend's address, and the local one.
+webEntra
+    .WithRedirectUris(webFrontend.GetEndpoint("https"), "/signin-oidc", "/signout-callback-oidc")
+    .WithRedirectUris("https://localhost:7000/signin-oidc", "https://localhost:7000/signout-callback-oidc");
+
+if (builder.ExecutionContext.IsRunMode)
 {
-    webFrontend.WithReference(webEntra);
-}
+    // The API's scope contains its client ID, which is only known locally once it is in the user secrets.
+    if (builder.Configuration["Entra:apiservice-entra:ClientId"] is { Length: > 0 } apiClientId)
+    {
+        webFrontend.WithEnvironment("DownstreamApis__apiservice-entra__Scopes__0", $"api://{apiClientId}/access_as_user");
+    }
 
-// Redirect URIs for the web frontend's sign-in. Pulumi registers them when the stack is deployed. Add the
-// deployed frontend's address (https://<host>/signin-oidc) here once it is known.
-webEntra.WithRedirectUris("https://localhost:7000/signin-oidc", "https://localhost:7000/signout-callback-oidc");
+    // There is no managed identity on a development machine, so the frontend needs a client secret to sign users in.
+    if (builder.Configuration["Entra:webfrontend-entra:ClientSecret"] is { Length: > 0 } clientSecret)
+    {
+        webFrontend.WithEnvironment("AzureAd__ClientSecret", clientSecret);
+    }
+}
 
 builder.Build().Run();
