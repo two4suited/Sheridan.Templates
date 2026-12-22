@@ -56,4 +56,4 @@ Afterward, tell the user what merged, with the PR link, and any notable findings
 - The review is still not clean after 5 rounds, or a finding needs a decision only the user can make.
 - The PR comes from an outside contributor, not the user, their sessions or their bots (Dependabot, Renovate, GitHub Actions).
 
-This rule covers merging only. Release tags and production deploys still need the user's request.
+Package releases don't wait for the user either; follow the `release` skill. A production deploy still needs the user's request, and so does a release tag that starts one (updating a documentation site doesn't count).
