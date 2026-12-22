@@ -14,7 +14,9 @@ Use the `triage-issues` skill (`.claude/skills/triage-issues/SKILL.md`) to label
 
 ## Pull requests
 
-Follow the `review-and-merge` skill (`.claude/skills/review-and-merge/SKILL.md`) for every pull request: a separate Claude Opus subagent reviews it, the findings are fixed, and it is merged. Brian doesn't review pull requests, so don't ask for a review or leave a finished one open.
+Branch off `main`. When a change affects the main README or a template's README, update it in the same pull request, and write `Closes #<n>` when it fixes an issue.
+
+Follow the `review-and-merge` skill (`.claude/skills/review-and-merge/SKILL.md`) for every pull request: a separate Claude Opus subagent reviews it, the findings are fixed, and it is squash-merged and its branch deleted. Brian doesn't review pull requests, so don't ask for a review or leave a finished one open.
 
 ## Changing these skills
 
