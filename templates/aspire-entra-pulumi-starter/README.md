@@ -1,0 +1,58 @@
+# Aspire-StarterApplication.1
+
+A Blazor frontend that signs users in with Microsoft Entra ID and calls an ASP.NET Core API on their behalf, orchestrated by Aspire and deployed to Azure Container Apps with Pulumi.
+
+## Prerequisites
+
+- .NET 11 SDK
+- [Aspire CLI](https://aspire.dev/get-started/install-cli/)
+- A trusted development certificate: `dotnet dev-certs https --trust`
+- To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman running, an Azure subscription, and an account that can create role assignments in it and app registrations in its Entra ID tenant
+
+## Run
+
+```shell
+aspire run
+```
+
+The app starts without any setup, but every page of the frontend redirects to a Microsoft sign-in page that can't work until you follow [Sign in locally](#sign-in-locally).
+
+## Deploy
+
+```shell
+aspire deploy
+```
+
+Pulumi creates two app registrations with the rest of the infrastructure:
+
+- `apiservice-entra` for the API, which exposes the `access_as_user` scope.
+- `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost`. The deployed frontend proves its identity with its managed identity, so there is no client secret.
+
+Each user is asked to consent to `access_as_user` and Microsoft Graph's `User.Read` the first time they sign in, unless an administrator grants consent for the whole tenant on the frontend's registration. If your tenant doesn't allow users to consent, an administrator has to do that.
+
+## Sign in locally
+
+Local runs use the app registrations that a deployment created, so deploy once first, preferably to an environment for development: `aspire deploy --environment dev`. The IDs are the Pulumi stack outputs `apiserviceEntraTenantId`, `apiserviceEntraClientId` and `webfrontendEntraClientId` (`pulumi stack output --stack <stack name>`; `pulumi stack ls --all` lists the stacks); you also find them under **App registrations** in the [Microsoft Entra admin center](https://entra.microsoft.com).
+
+1. Create a client secret for the frontend, because a development machine has no managed identity. Use the Azure CLI, or **Certificates & secrets** in the admin center:
+
+   ```shell
+   az ad app credential reset --id <frontend client ID> --append --display-name local --query password --output tsv
+   ```
+
+2. Add the IDs and the secret to the user secrets of the AppHost, which passes them to the services:
+
+   ```shell
+   cd Aspire-StarterApplication.1.AppHost
+   dotnet user-secrets set Entra:apiservice-entra:TenantId <tenant ID>
+   dotnet user-secrets set Entra:apiservice-entra:ClientId <API client ID>
+   dotnet user-secrets set Entra:webfrontend-entra:TenantId <tenant ID>
+   dotnet user-secrets set Entra:webfrontend-entra:ClientId <frontend client ID>
+   dotnet user-secrets set Entra:webfrontend-entra:ClientSecret <client secret>
+   ```
+
+3. Start the app again with `aspire run` and open the frontend at its `https://localhost` address, which is the one that is registered.
+
+These values replace the placeholders in each service's `appsettings.Development.json`, so leave those files as they are.
+
+The deployed frontend doesn't use the client secret, but whoever has it can act as that frontend's registration. Keep it out of source control, and delete it from the registration when you no longer need it. It expires after a year by default; `--end-date` makes that shorter.
