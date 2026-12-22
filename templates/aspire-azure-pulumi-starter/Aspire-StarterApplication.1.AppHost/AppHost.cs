@@ -9,23 +9,32 @@ builder.AddPulumiStack("PulumiStackName");
 var env = builder.AddPulumiAzureContainerAppEnvironment("env");
 
 #if UseRedisCache
+// Azure Managed Redis when deployed, and a Redis container in local runs.
+IResourceBuilder<RedisResource>? cacheContainer = null;
 var cache = builder.AddPulumiAzureManagedRedis("cache")
-    .RunAsContainer();
+    .RunAsContainer(container => cacheContainer = container);
 
 #endif
 var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj")
     .WithComputeEnvironment(env)
     .WithHttpHealthCheck("/health");
 
-builder.AddDotnetProject("webfrontend", "../Aspire-StarterApplication.1.Web/Aspire-StarterApplication.1.Web.csproj")
+var webfrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterApplication.1.Web/Aspire-StarterApplication.1.Web.csproj")
     .WithComputeEnvironment(env)
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
 #if UseRedisCache
     .WithReference(cache)
-    .WaitFor(cache)
 #endif
     .WithReference(apiService)
     .WaitFor(apiService);
+
+#if UseRedisCache
+// Local runs wait for the container: the cache resource itself doesn't report when it is ready.
+if (cacheContainer is not null)
+{
+    webfrontend.WaitFor(cacheContainer);
+}
+#endif
 
 builder.Build().Run();

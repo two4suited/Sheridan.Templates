@@ -9,8 +9,10 @@ var builder = DistributedApplication.CreateBuilder(args);
 builder.AddPulumiStack("PulumiStackName");
 
 #if UseRedisCache
+// Azure Managed Redis when deployed, and a Redis container in local runs.
+IResourceBuilder<RedisResource>? cacheContainer = null;
 var cache = builder.AddPulumiAzureManagedRedis("cache")
-    .RunAsContainer();
+    .RunAsContainer(container => cacheContainer = container);
 
 #endif
 var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj")
@@ -21,10 +23,17 @@ var webfrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterAppl
     .WithHttpHealthCheck("/health")
 #if UseRedisCache
     .WithReference(cache)
-    .WaitFor(cache)
 #endif
     .WithReference(apiService)
     .WaitFor(apiService);
+
+#if UseRedisCache
+// Local runs wait for the container: the cache resource itself doesn't report when it is ready.
+if (cacheContainer is not null)
+{
+    webfrontend.WaitFor(cacheContainer);
+}
+#endif
 
 // The Azure infrastructure below is only provisioned when publishing or deploying; local runs
 // use the projects directly and need no Azure resources, Pulumi CLI, or ACME contact email.
@@ -51,8 +60,12 @@ if (!builder.ExecutionContext.IsRunMode)
         .WithAcmeServer(acmeServer, acmeEmail)
         .WithHttp01Solver();
 
+    // cert-manager only requests a certificate for a hostname. README.md has the steps for DNS and the first certificate.
+    var hostname = builder.AddParameter("hostname");
+
     aks.AddGateway("web")
         .WithLoadBalancer(publicLb)
+        .WithHostname(hostname)
         .WithRoute("/", webfrontend.GetEndpoint("http"))
         .WithTls(letsencrypt);
 }
