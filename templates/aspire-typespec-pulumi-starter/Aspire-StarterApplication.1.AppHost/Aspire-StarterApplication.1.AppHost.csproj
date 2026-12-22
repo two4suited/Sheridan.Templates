@@ -11,8 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageReference Include="Sheridan.Aspire.Pulumi" Version="3.0.0" />
-    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="3.0.0" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi" Version="3.7.0" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="3.7.0" />
   </ItemGroup>
 
   <!-- Generates code from the TypeSpec files once, before the apps that use it are built. -->
