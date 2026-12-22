@@ -2,7 +2,7 @@
 
 `dotnet new` and `aspire new` templates for Aspire apps that provision Azure with Pulumi. See [README.md](README.md) for the templates and how to test them.
 
-Run the tests before opening a pull request that changes a template or the tests. No workflow runs them on GitHub yet:
+A merge to `main` reaches users at once. The Tests workflow runs the tests on every pull request; don't merge before it passes. To run them locally:
 
 ```shell
 dotnet test --project tests/Aspire.Templates.Tests

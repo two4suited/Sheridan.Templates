@@ -2,7 +2,7 @@
 
   <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <!-- The target below lists the files, so the default items would list them a second time. -->
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -18,7 +18,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <!-- The package above uses 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg). Remove this once it uses a fixed version. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

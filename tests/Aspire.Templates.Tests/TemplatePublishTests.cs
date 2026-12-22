@@ -1,0 +1,221 @@
+using System.Text.RegularExpressions;
+using Xunit;
+using YamlDotNet.RepresentationModel;
+
+namespace Aspire.Templates.Tests;
+
+/// <summary>
+/// Creates apps with the options the templates offer, builds them, and checks the Pulumi program that
+/// <c>aspire publish</c> writes. Publishing needs no Pulumi CLI, container runtime or Azure account.
+/// </summary>
+public class TemplatePublishTests(TemplateHive hive)
+{
+    private const string Azure = "aspire-azure-pulumi-starter";
+    private const string Aks = "aspire-aks-pulumi-starter";
+    private const string Entra = "aspire-entra-pulumi-starter";
+    private const string TypeSpec = "aspire-typespec-pulumi-starter";
+
+    private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
+
+    private static readonly Dictionary<string, string> s_parameters = new()
+    {
+        ["Parameters__acme_email"] = "admin@example.com",
+        ["Parameters__hostname"] = "app.example.com",
+    };
+
+    [Fact]
+    public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
+
+    [Fact]
+    public Task Azure_WithRedisCache() => BuildAndPublishAsync(Azure, ["--use-redis-cache"], check: app =>
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:RedisEnterprise"));
+
+    [Fact]
+    public Task Azure_WithoutHttps() => BuildAndPublishAsync(Azure, ["--no-https"]);
+
+    [Fact]
+    public Task Azure_WithLocalhostTld() => BuildAndPublishAsync(Azure, ["--localhost-tld"]);
+
+    [Theory]
+    [InlineData("My.App")]
+    [InlineData("my-app")]
+    [InlineData("1App")]
+    public Task Azure_WithName(string name) => BuildAndPublishAsync(Azure, name: name);
+
+    [Fact]
+    public Task Aks_WithDefaults() => BuildAndPublishAsync(Aks, check: AssertAksSettings);
+
+    [Fact]
+    public Task Aks_WithRedisCache() => BuildAndPublishAsync(Aks, ["--use-redis-cache"], check: AssertAksSettings);
+
+    [Fact]
+    public Task Entra_WithDefaults() => BuildAndPublishAsync(Entra, check: AssertEntraSettings);
+
+    [Theory]
+    [InlineData("My.App")]
+    [InlineData("1App")]
+    public Task Entra_WithName(string name) => BuildAndPublishAsync(Entra, name: name, check: AssertEntraSettings);
+
+    [Fact]
+    public Task Entra_WithLocalhostTld() => BuildAndPublishAsync(Entra, ["--localhost-tld"], check: AssertEntraSettings);
+
+    [Fact]
+    public Task TypeSpec_WithoutHttps() => BuildAndPublishAsync(TypeSpec, ["--no-https"]);
+
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("controllers")]
+    public Task TypeSpec_WithApiStyle(string style) => BuildAndPublishAsync(TypeSpec, ["--api-style", style]);
+
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("controllers")]
+    public Task TypeSpec_ApiBuildsWithBearerAuthentication(string style) => WithAppAsync(TypeSpec, "TestApp", ["--api-style", style], async (directory, cancellationToken) =>
+    {
+        var spec = Path.Combine(directory, "TestApp.Spec", "main.tsp");
+        var text = await File.ReadAllTextAsync(spec, cancellationToken);
+        Assert.Contains("@useAuth(NoAuth)", text, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(spec, text.Replace("@useAuth(NoAuth)", "@useAuth(BearerAuth)", StringComparison.Ordinal), cancellationToken);
+
+        // The frontend needs a change of its own, which the template's README describes.
+        await BuildAsync(directory, Path.Combine("TestApp.ApiService", "TestApp.ApiService.csproj"), cancellationToken);
+    });
+
+    /// <summary>
+    /// <c>dotnet test</c> uses VSTest or Microsoft.Testing.Platform, depending on the test framework. The test itself starts
+    /// the whole app.
+    /// </summary>
+    [Theory]
+    [InlineData(Azure, "MSTest", null)]
+    [InlineData(Azure, "NUnit", null)]
+    [InlineData(Azure, "xUnit.net", "v2")]
+    [InlineData(Azure, "xUnit.net", "v3")]
+    [InlineData(Azure, "xUnit.net", "v3mtp")]
+    [InlineData(Aks, "MSTest", null)]
+    [InlineData(TypeSpec, "xUnit.net", "v3mtp")]
+    public Task DotnetTestWorks(string template, string framework, string? xunitVersion) =>
+        WithAppAsync(template, "TestApp", ["--test-framework", framework, .. xunitVersion is null ? Array.Empty<string>() : ["--xunit-version", xunitVersion]], async (directory, cancellationToken) =>
+        {
+            await BuildAsync(directory, "TestApp.slnx", cancellationToken);
+            var result = await AspireCli.RunDotnetAsync(directory, ["test", "--no-build"], s_buildTimeout, cancellationToken);
+            Assert.True(result.ExitCode == 0, $"'dotnet test' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
+        });
+
+    [Fact]
+    public void Templates_ReferenceReleasedAspNetCorePackages()
+    {
+        var references = Directory.EnumerateFiles(Templates.Directory, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(File.ReadLines)
+            .Where(line => line.Contains("Include=\"Microsoft.AspNetCore.", StringComparison.Ordinal) && line.Contains("Version=", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(references);
+        Assert.All(references, line => Assert.Matches("Version=\"[0-9.]+\"", line));
+    }
+
+    private static void AssertAksSettings(PublishedApp app)
+    {
+        var settings = app.Resources
+            .Where(r => Text(r.Value, "type") == "kubernetes:core/v1:ConfigMap")
+            .Select(r => r.Value["properties"])
+            .Single(p => Text(p, "metadata", "name") == "webfrontend-config");
+        Assert.Equal("http://apiservice-service:8080", Text(settings, "data", "services__apiservice__http__0"));
+
+        // cert-manager only requests a certificate for a listener with a hostname.
+        var gateway = app.Resources
+            .Where(r => Text(r.Value, "type") == "kubernetes:yaml/v2:ConfigGroup")
+            .SelectMany(r => (YamlSequenceNode)r.Value["properties"]["objs"])
+            .Single(o => Text(o, "kind") == "Gateway");
+        var https = ((YamlSequenceNode)gateway["spec"]["listeners"]).Single(l => Text(l, "protocol") == "HTTPS");
+        Assert.Equal("app.example.com", Text(https, "hostname"));
+    }
+
+    private static void AssertEntraSettings(PublishedApp app)
+    {
+        var environment = ((YamlSequenceNode)app.Resources["webfrontendApp"]["properties"]["template"]["containers"][0]["env"])
+            .Select(e => Text(e, "name")!)
+            .ToArray();
+
+        // Values that contain an output of the registration, such as DownstreamApis__<name>__Scopes__0, are only added while
+        // deploying. The entry for app-only tokens has a fixed value and the same name with a suffix.
+        var appOnly = new Regex("^DownstreamApis__(.+)AppOnly__RequestAppToken$");
+        var api = appOnly.Match(Assert.Single(environment, appOnly.IsMatch)).Groups[1].Value;
+        var webDirectory = Path.Combine(app.Directory, $"{app.Name}.Web");
+        Assert.Contains($"GetSection(\"DownstreamApis:{api}\")", File.ReadAllText(Path.Combine(webDirectory, "Program.cs")), StringComparison.Ordinal);
+        Assert.Contains($"\"{api}\": {{", File.ReadAllText(Path.Combine(webDirectory, "appsettings.Development.json")), StringComparison.Ordinal);
+
+        // The frontend passes this to its managed identity credential.
+        Assert.Contains("AZURE_CLIENT_ID", environment);
+        Assert.Contains("\"SignedAssertionFromManagedIdentity\"", File.ReadAllText(Path.Combine(webDirectory, "Program.cs")), StringComparison.Ordinal);
+
+        // The scope the frontend asks for starts with the API's Application ID URI.
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azuread:index/applicationIdentifierUri:ApplicationIdentifierUri");
+
+        var redirectUris = (YamlSequenceNode)app.Resources["webfrontendEntraApp"]["properties"]["web"]["redirectUris"];
+        Assert.Contains("https://webfrontend.${env.defaultDomain}/signin-oidc", redirectUris.Select(u => u.ToString()));
+        Assert.Contains(redirectUris, u => Regex.IsMatch(u.ToString(), "^https://localhost:[0-9]+/signin-oidc$"));
+    }
+
+    private Task BuildAndPublishAsync(string template, string[]? options = null, string name = "TestApp", Action<PublishedApp>? check = null) =>
+        WithAppAsync(template, name, options ?? [], async (directory, cancellationToken) =>
+        {
+            await BuildAsync(directory, $"{name}.slnx", cancellationToken);
+
+            var output = Path.Combine(directory, "publish-output");
+            var result = await AspireCli.RunAsync(
+                directory,
+                ["publish", "--apphost", Path.Combine($"{name}.AppHost", $"{name}.AppHost.csproj"), "--output-path", output],
+                s_buildTimeout,
+                cancellationToken,
+                s_parameters);
+            Assert.True(result.ExitCode == 0, $"'aspire publish' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
+
+            var program = Assert.Single(Directory.GetFiles(output, "Pulumi.yaml", SearchOption.AllDirectories));
+            var yaml = new YamlStream();
+            using (var reader = File.OpenText(program))
+            {
+                yaml.Load(reader);
+            }
+
+            var resources = ((YamlMappingNode)yaml.Documents[0].RootNode["resources"]).ToDictionary(r => r.Key.ToString(), r => r.Value);
+            Assert.NotEmpty(resources);
+            check?.Invoke(new PublishedApp(name, directory, resources));
+        });
+
+    private async Task WithAppAsync(string template, string name, string[] options, Func<string, CancellationToken, Task> test)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workDirectory = Directory.CreateTempSubdirectory("aspire-tpl-").FullName;
+        try
+        {
+            var directory = Path.Combine(workDirectory, name);
+            await hive.CreateAppAsync(template, name, directory, options, cancellationToken);
+            await test(directory, cancellationToken);
+        }
+        finally
+        {
+            await Templates.TryDeleteDirectoryAsync(workDirectory, TestContext.Current.TestOutputHelper);
+        }
+    }
+
+    /// <summary>Builds with warnings as errors, which includes NuGet's warnings about packages with known vulnerabilities.</summary>
+    private static async Task BuildAsync(string directory, string project, CancellationToken cancellationToken)
+    {
+        var result = await AspireCli.RunDotnetAsync(directory, ["build", project, "-warnaserror"], s_buildTimeout, cancellationToken);
+        Assert.True(result.ExitCode == 0, $"'dotnet build' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
+    }
+
+    private static string? Text(YamlNode node, params string[] path)
+    {
+        foreach (var key in path)
+        {
+            if (node is not YamlMappingNode map || !map.Children.TryGetValue(new YamlScalarNode(key), out node!))
+            {
+                return null;
+            }
+        }
+
+        return node.ToString();
+    }
+
+    private sealed record PublishedApp(string Name, string Directory, IReadOnlyDictionary<string, YamlNode> Resources);
+}

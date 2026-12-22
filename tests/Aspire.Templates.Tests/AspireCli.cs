@@ -6,8 +6,8 @@ namespace Aspire.Templates.Tests;
 internal sealed record CliResult(int ExitCode, string StandardOutput, string Output);
 
 /// <summary>
-/// Thin wrapper around the Aspire CLI. Set the <c>ASPIRE_CLI_PATH</c> environment variable
-/// to use a CLI other than the <c>aspire</c> found on the PATH.
+/// Thin wrapper around the Aspire CLI and the .NET CLI. Set the <c>ASPIRE_CLI_PATH</c> environment variable
+/// to use an Aspire CLI other than the <c>aspire</c> found on the PATH.
 /// </summary>
 internal static class AspireCli
 {
@@ -16,9 +16,23 @@ internal static class AspireCli
     public static string ExecutablePath =>
         Environment.GetEnvironmentVariable("ASPIRE_CLI_PATH") is { Length: > 0 } path ? path : "aspire";
 
-    public static async Task<CliResult> RunAsync(string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken)
+    /// <summary>Runs an Aspire CLI command to completion.</summary>
+    public static Task<CliResult> RunAsync(
+        string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? environment = null) =>
+        RunAsync(Start(workingDirectory, args, environment), timeout, cancellationToken);
+
+    /// <summary>Runs a .NET CLI command to completion.</summary>
+    public static Task<CliResult> RunDotnetAsync(string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken) =>
+        RunAsync(new CliProcess("dotnet", workingDirectory, args), timeout, cancellationToken);
+
+    /// <summary>Starts an Aspire CLI command that keeps running.</summary>
+    public static CliProcess Start(string workingDirectory, IEnumerable<string> args, IReadOnlyDictionary<string, string>? environment = null) =>
+        new(ExecutablePath, workingDirectory, args.Concat(s_commonArgs), environment);
+
+    private static async Task<CliResult> RunAsync(CliProcess startedProcess, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        using var process = new CliProcess(workingDirectory, args);
+        using var process = startedProcess;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(timeout);
 
@@ -36,7 +50,7 @@ internal static class AspireCli
     }
 
     /// <summary>
-    /// A running Aspire CLI process whose stdout and stderr are captured.
+    /// A running CLI process whose stdout and stderr are captured.
     /// Disposing the instance kills the process tree if it is still running.
     /// </summary>
     internal sealed class CliProcess : IDisposable
@@ -45,9 +59,9 @@ internal static class AspireCli
         private readonly StringBuilder _output = new();
         private readonly StringBuilder _standardOutput = new();
 
-        public CliProcess(string workingDirectory, IEnumerable<string> args)
+        public CliProcess(string fileName, string workingDirectory, IEnumerable<string> args, IReadOnlyDictionary<string, string>? environment = null)
         {
-            var startInfo = new ProcessStartInfo(ExecutablePath)
+            var startInfo = new ProcessStartInfo(fileName)
             {
                 WorkingDirectory = workingDirectory,
                 RedirectStandardOutput = true,
@@ -59,7 +73,7 @@ internal static class AspireCli
                 CreateNoWindow = true,
             };
 
-            foreach (var arg in args.Concat(s_commonArgs))
+            foreach (var arg in args)
             {
                 startInfo.ArgumentList.Add(arg);
             }
@@ -71,7 +85,12 @@ internal static class AspireCli
             startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
             startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 
-            CommandLine = $"aspire {string.Join(' ', startInfo.ArgumentList)}";
+            foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+            {
+                startInfo.Environment[name] = value;
+            }
+
+            CommandLine = $"{Path.GetFileNameWithoutExtension(fileName)} {string.Join(' ', startInfo.ArgumentList)}";
 
             _process = new Process { StartInfo = startInfo };
             _process.OutputDataReceived += (_, e) => Append(e.Data, isStandardOutput: true);

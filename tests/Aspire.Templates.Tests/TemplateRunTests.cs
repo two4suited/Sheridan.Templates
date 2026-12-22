@@ -1,40 +1,53 @@
 using System.Diagnostics;
-using System.Reflection;
+using System.Net;
 using System.Text.Json.Nodes;
-using System.Xml.Linq;
 using Xunit;
 
 namespace Aspire.Templates.Tests;
 
 /// <summary>
 /// For each template in the repository's <c>templates</c> directory, creates an app with
-/// <c>aspire new</c>, checks its solution file, runs it with <c>aspire run</c>, and verifies it starts without errors.
+/// <c>aspire new</c>, checks its solution file, runs it with <c>aspire run</c>, verifies it starts without errors,
+/// and opens its pages.
 /// </summary>
-public class TemplateRunTests
+public class TemplateRunTests(TemplateHive hive)
 {
     private static readonly TimeSpan s_newTimeout = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan s_commandTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan s_pollInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan s_settleTime = TimeSpan.FromSeconds(5);
 
-    private static readonly string s_templatesDirectory = typeof(TemplateRunTests).Assembly
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .Single(a => a.Key == "TemplatesDirectory").Value!;
+    private const string ApiClientId = "11111111-1111-1111-1111-111111111111";
+    private const string FrontendClientId = "22222222-2222-2222-2222-222222222222";
 
-    public static TheoryData<string> Templates()
+    /// <summary>What the README of the Entra template tells people to put in the user secrets. Other templates ignore it.</summary>
+    private static readonly Dictionary<string, string> s_entraSettings = new()
     {
-        var templates = Directory.EnumerateDirectories(s_templatesDirectory)
-            .Where(dir => File.Exists(Path.Combine(dir, ".template.config", "template.json")))
-            .Select(Path.GetFileName)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        ["Entra__apiservice-entra__ClientId"] = ApiClientId,
+        ["Entra__webfrontend-entra__ClientId"] = FrontendClientId,
+        ["Entra__webfrontend-entra__ClientSecret"] = "test-secret",
+    };
 
-        return new TheoryData<string>(templates!);
-    }
+    public static TheoryData<string> AllTemplates() => new(Templates.Names);
 
     [Theory]
-    [MemberData(nameof(Templates))]
-    public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
+    [MemberData(nameof(AllTemplates))]
+    public Task TemplateCreatesAppThatRunsWithoutErrors(string template) => RunAppAsync(template, useRedisCache: false);
+
+    /// <summary>
+    /// The Redis cache is a container in local runs. <c>aspire new</c> has no arguments for the options of a template, so
+    /// these apps are created with <c>dotnet new</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("aspire-azure-pulumi-starter")]
+    [InlineData("aspire-aks-pulumi-starter")]
+    public async Task TemplateWithRedisCacheRunsWithoutErrors(string template)
+    {
+        Assert.SkipUnless(await IsDockerAvailableAsync(), "Docker is not running.");
+        await RunAppAsync(template, useRedisCache: true);
+    }
+
+    private async Task RunAppAsync(string template, bool useRedisCache)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var output = TestContext.Current.TestOutputHelper!;
@@ -44,26 +57,20 @@ public class TemplateRunTests
 
         try
         {
-            var newResult = await AspireCli.RunAsync(
-                workDirectory,
-                [
-                    "new",
-                    "--template-path", Path.Combine(s_templatesDirectory, template),
-                    "--name", "TestApp",
-                    "--output", projectDirectory,
-                    "--suppress-agent-init",
-                    "--use-config-source", "false",
-                ],
-                s_newTimeout,
-                cancellationToken);
-            output.WriteLine(newResult.Output);
-            Assert.True(newResult.ExitCode == 0, $"'aspire new' failed with exit code {newResult.ExitCode}.{Environment.NewLine}{newResult.Output}");
+            if (useRedisCache)
+            {
+                await hive.CreateAppAsync(template, "TestApp", projectDirectory, ["--use-redis-cache"], cancellationToken);
+            }
+            else
+            {
+                await CreateAppWithAspireNewAsync(template, workDirectory, projectDirectory, cancellationToken);
+            }
 
-            AssertSolutionListsAllProjects(projectDirectory);
+            Templates.AssertSolutionListsAllProjects(projectDirectory, "TestApp");
 
             var appHost = ResolveAppHost(projectDirectory);
 
-            using var run = new AspireCli.CliProcess(projectDirectory, ["run", "--isolated", "--apphost", appHost]);
+            using var run = AspireCli.Start(projectDirectory, ["run", "--isolated", "--apphost", appHost], s_entraSettings);
             try
             {
                 await WaitForAllResourcesToStartAsync(run, projectDirectory, appHost, cancellationToken);
@@ -75,6 +82,8 @@ public class TemplateRunTests
                 Assert.NotNull(resources);
                 var notReady = resources.Where(r => !r.IsReady).ToArray();
                 Assert.True(notReady.Length == 0, $"Resources did not stay running after startup:{Environment.NewLine}{Format(notReady)}");
+
+                await AssertPagesWorkAsync(template, resources, cancellationToken);
 
                 var errorLogs = await GetErrorLogsAsync(projectDirectory, appHost, cancellationToken);
                 Assert.True(errorLogs.Count == 0, $"Resources logged errors during startup:{Environment.NewLine}{string.Join(Environment.NewLine, errorLogs)}");
@@ -88,24 +97,74 @@ public class TemplateRunTests
         }
         finally
         {
-            await TryDeleteDirectoryAsync(workDirectory, output);
+            await Templates.TryDeleteDirectoryAsync(workDirectory, output);
         }
     }
 
-    private static void AssertSolutionListsAllProjects(string projectDirectory)
+    private static async Task CreateAppWithAspireNewAsync(string template, string workDirectory, string projectDirectory, CancellationToken cancellationToken)
     {
-        var solutionPath = Path.Combine(projectDirectory, "TestApp.slnx");
-        Assert.True(File.Exists(solutionPath), $"The template did not create '{solutionPath}'.");
+        var newResult = await AspireCli.RunAsync(
+            workDirectory,
+            [
+                "new",
+                "--template-path", Path.Combine(Templates.Directory, template),
+                "--name", "TestApp",
+                "--output", projectDirectory,
+                "--suppress-agent-init",
+                "--use-config-source", "false",
+            ],
+            s_newTimeout,
+            cancellationToken);
+        TestContext.Current.TestOutputHelper!.WriteLine(newResult.Output);
+        Assert.True(newResult.ExitCode == 0, $"'aspire new' failed with exit code {newResult.ExitCode}.{Environment.NewLine}{newResult.Output}");
+    }
 
-        var listed = XDocument.Load(solutionPath)
-            .Descendants("Project")
-            .Select(p => (string)p.Attribute("Path")!)
-            .Order(StringComparer.Ordinal);
-        var created = Directory.EnumerateFiles(projectDirectory, "*.csproj", SearchOption.AllDirectories)
-            .Select(p => Path.GetRelativePath(projectDirectory, p).Replace('\\', '/'))
-            .Order(StringComparer.Ordinal);
+    private static async Task AssertPagesWorkAsync(string template, IReadOnlyList<ResourceStatus> resources, CancellationToken cancellationToken)
+    {
+        var frontend = resources.Single(r => r.Name == "webfrontend");
+        Assert.True(frontend.HttpsUrl is not null, "The frontend has no HTTPS address.");
 
-        Assert.Equal(created, listed);
+        using var handler = new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
+        };
+        using var client = new HttpClient(handler) { BaseAddress = new Uri(frontend.HttpsUrl), Timeout = TimeSpan.FromSeconds(60) };
+
+        // The Entra template has no public page: it sends the browser to the Microsoft sign-in page.
+        if (template == "aspire-entra-pulumi-starter")
+        {
+            using var response = await client.GetAsync("/", cancellationToken);
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal("login.microsoftonline.com", response.Headers.Location?.Host);
+
+            // The AppHost passes its settings for local runs on to the frontend.
+            Assert.Equal("test-secret", (string?)frontend.Environment?["AzureAd__ClientSecret"]);
+            Assert.Equal($"api://{ApiClientId}/access_as_user", (string?)frontend.Environment?["DownstreamApis__apiservice-entra__Scopes__0"]);
+            Assert.Contains($"client_id={FrontendClientId}", response.Headers.Location!.Query, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.Contains("Hello, world!", await client.GetStringAsync("/", cancellationToken), StringComparison.Ordinal);
+
+        // The data page shows what the API returned, or an error.
+        var (path, expected) = template == "aspire-typespec-pulumi-starter" ? ("/todos", "Edit main.tsp") : ("/weather", "<td>");
+        Assert.Contains(expected, await client.GetStringAsync(path, cancellationToken), StringComparison.Ordinal);
+    }
+
+    private static async Task<bool> IsDockerAvailableAsync()
+    {
+        try
+        {
+            using var docker = Process.Start(new ProcessStartInfo("docker", ["info"]) { RedirectStandardOutput = true, RedirectStandardError = true });
+            await Task.WhenAll(docker!.StandardOutput.ReadToEndAsync(), docker.StandardError.ReadToEndAsync());
+            await docker.WaitForExitAsync();
+            return docker.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
     }
 
     private static string ResolveAppHost(string projectDirectory)
@@ -160,11 +219,15 @@ public class TemplateRunTests
 
         return resources
             .OfType<JsonObject>()
+            // The Azure Managed Redis resource never reports a state in local runs, only its container does.
+            .Where(r => (string?)r["displayName"] != "cache")
             .Select(r => new ResourceStatus(
                 (string?)r["displayName"] ?? (string?)r["name"] ?? "<unknown>",
                 (string?)r["state"],
                 (string?)r["healthStatus"],
-                (int?)r["exitCode"]))
+                (int?)r["exitCode"],
+                (r["urls"] as JsonArray)?.OfType<JsonObject>().Select(u => (string?)u["url"]).FirstOrDefault(u => u?.StartsWith("https://", StringComparison.Ordinal) == true),
+                r["environment"] as JsonObject))
             .ToArray();
     }
 
@@ -217,35 +280,7 @@ public class TemplateRunTests
     private static string Format(IEnumerable<ResourceStatus> resources) =>
         string.Join(Environment.NewLine, resources.Select(r => $"  {r}"));
 
-    private static async Task TryDeleteDirectoryAsync(string path, ITestOutputHelper output)
-    {
-        // Resource processes can take a while to exit after the AppHost stops and may hold files open until then.
-        var stopwatch = Stopwatch.StartNew();
-        while (true)
-        {
-            try
-            {
-                Directory.Delete(path, recursive: true);
-                return;
-            }
-            catch (DirectoryNotFoundException)
-            {
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                if (stopwatch.Elapsed > s_commandTimeout)
-                {
-                    output.WriteLine($"Failed to delete '{path}': {ex.Message}");
-                    return;
-                }
-
-                await Task.Delay(TimeSpan.FromSeconds(1));
-            }
-        }
-    }
-
-    private sealed record ResourceStatus(string Name, string? State, string? HealthStatus, int? ExitCode)
+    private sealed record ResourceStatus(string Name, string? State, string? HealthStatus, int? ExitCode, string? HttpsUrl, JsonObject? Environment)
     {
         private bool HasExited => State is "Exited" or "Finished";
 
