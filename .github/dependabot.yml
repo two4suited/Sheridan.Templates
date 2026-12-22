@@ -1,3 +1,4 @@
+# Dependabot installs the .NET SDK that global.json names. Without a version there, it uses .NET 10 and finds no packages.
 version: 2
 updates:
   - package-ecosystem: nuget
