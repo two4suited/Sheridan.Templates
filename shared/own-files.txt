@@ -31,6 +31,7 @@ aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Pages/Wea
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Routes.razor
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
+aspire-aks-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Properties/launchSettings.json
