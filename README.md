@@ -13,7 +13,7 @@ You need:
 - For local runs with a Redis cache: Docker or Podman
 - To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman, and an Azure subscription. Each template's README lists anything more.
 
-Clone this repository, and create an app with the Aspire CLI:
+Clone this repository, and create an app with the Aspire CLI, which asks for the template's options:
 
 ```shell
 git clone https://github.com/two4suited/Sheridan.Templates.git
@@ -22,18 +22,18 @@ cd MyApp
 aspire run
 ```
 
-`aspire new` has no arguments for a template's options. To set them, install the template and create the app with `dotnet new`:
+`aspire new` has no command-line arguments for these options, and doesn't offer all of them. To set them on the command line, install the template and create the app with `dotnet new`, from the folder that contains the clone:
 
 ```shell
 dotnet new install ./Sheridan.Templates/templates/aspire-azure-pulumi-starter
-dotnet new aspire-azure-pulumi-starter --name MyApp --output MyApp --use-redis-cache
+dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --use-redis-cache
 ```
 
 | Option | Values (default first) | Templates |
 |---|---|---|
 | `--use-redis-cache` | off | Azure, AKS |
 | `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, TypeSpec |
-| `--xunit-version` | `v2`, `v3`, `v3mtp` | Azure, AKS, TypeSpec |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, TypeSpec |
 | `--api-style` | `minimal`, `controllers` | TypeSpec |
 | `--no-https` | off | Azure, AKS, TypeSpec |
 | `--localhost-tld` | off | All |

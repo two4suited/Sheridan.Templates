@@ -1,17 +1,23 @@
-# Aspire AKS starter (Pulumi)
+# Aspire-StarterApplication.1
 
 A Blazor frontend and ASP.NET Core weather API with service discovery, health checks,
-OpenTelemetry, and optional Azure Managed Redis output caching. Local development works
-without Azure credentials. Infrastructure is provisioned with Pulumi through
+OpenTelemetry, and optional Azure Managed Redis output caching, orchestrated by Aspire and
+deployed to Azure Kubernetes Service. Local development works without Azure credentials.
+Infrastructure is provisioned with Pulumi through
 [`Sheridan.Aspire.Pulumi`](https://github.com/two4suited/Sheridan.Aspire.Pulumi) instead of Bicep.
 
-## Create and run
+## Prerequisites
 
-Install the .NET 11 SDK and the Aspire CLI, then from a checkout of this repository:
+- .NET 11 SDK
+- [Aspire CLI](https://aspire.dev/get-started/install-cli/)
+- A trusted development certificate: `dotnet dev-certs https --trust`
+- If you created the app with a Redis cache: Docker or Podman running, for local runs
+- To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), `kubectl`, Docker or Podman running,
+  an Azure subscription, and an account that can create role assignments in it
+
+## Run
 
 ```bash
-aspire new --template-path ./templates/aspire-aks-pulumi-starter --name MyAksApp --output ./MyAksApp
-cd MyAksApp
 aspire run
 ```
 
@@ -25,7 +31,7 @@ Application Gateway for Containers subnets, an AKS cluster with system and workl
 a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTTP-01 issuer.
 
 - `aspire publish` generates the Pulumi program; `aspire deploy` runs `pulumi up`; `aspire destroy` runs `pulumi destroy`.
-- Requires the Pulumi CLI (`pulumi login`), an Azure subscription, and the AGC preview feature registrations
+- Deploying also requires the AGC preview feature registrations
   (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
 - Node VM size comes from `Azure:AKS:VmSize` and the ACME server from `Parameters:acme-server` in the AppHost's `appsettings.json`.
   Set `Parameters__acme_email` to a real contact address and `Parameters__hostname` to the app's public DNS name before publishing or deploying.

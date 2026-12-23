@@ -157,9 +157,10 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) + 1, int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
     }
 
+    /// <summary>The name needs XML encoding, so creating the app also checks that its solution file can be read.</summary>
     [Theory]
     [MemberData(nameof(AllTemplates))]
-    public Task Template_CreatesReadmeAndGitIgnore(string template) => WithAppAsync(template, "TestApp", [], (directory, _) =>
+    public Task Template_CreatesReadmeAndGitIgnore(string template) => WithAppAsync(template, "my-app_x&y", [], (directory, _) =>
     {
         Assert.True(File.Exists(Path.Combine(directory, "README.md")), "The app has no README.md.");
         Assert.True(File.Exists(Path.Combine(directory, ".gitignore")), "The app has no .gitignore.");

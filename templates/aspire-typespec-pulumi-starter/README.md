@@ -8,7 +8,7 @@ A Blazor frontend and an ASP.NET Core API described with [TypeSpec](https://type
 - Node.js 22 or later, with npm
 - [Aspire CLI](https://aspire.dev/get-started/install-cli/)
 - A trusted development certificate: `dotnet dev-certs https --trust`
-- To deploy: the Pulumi CLI
+- To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman running, an Azure subscription, and an account that can create role assignments in it
 
 ## Run
 
