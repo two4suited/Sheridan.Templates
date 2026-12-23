@@ -2,9 +2,45 @@
 
 A collection of project templates, starting with .NET.
 
+## Create an app
+
+You need:
+
+- .NET 11 SDK
+- [Aspire CLI](https://aspire.dev/get-started/install-cli/)
+- A trusted development certificate: `dotnet dev-certs https --trust`
+- For the TypeSpec template: Node.js 22 or later, with npm
+- For local runs with a Redis cache: Docker or Podman
+- To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman, and an Azure subscription. Each template's README lists anything more.
+
+Clone this repository, and create an app with the Aspire CLI, which asks for the template's options:
+
+```shell
+git clone https://github.com/two4suited/Sheridan.Templates.git
+aspire new --template-path ./Sheridan.Templates/templates/aspire-azure-pulumi-starter --name MyApp --output ./MyApp
+cd MyApp
+aspire run
+```
+
+`aspire new` has no command-line arguments for these options, and doesn't offer all of them. To set them on the command line, install the template and create the app with `dotnet new`, from the folder that contains the clone:
+
+```shell
+dotnet new install ./Sheridan.Templates/templates/aspire-azure-pulumi-starter
+dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --use-redis-cache
+```
+
+| Option | Values (default first) | Templates |
+|---|---|---|
+| `--use-redis-cache` | off | Azure, AKS |
+| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, TypeSpec |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, TypeSpec |
+| `--api-style` | `minimal`, `controllers` | TypeSpec |
+| `--no-https` | off | Azure, AKS, TypeSpec |
+| `--localhost-tld` | off | All |
+
 ## Templates
 
-All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com/two4suited/Sheridan.Aspire.Pulumi) instead of Bicep. They target net11.0 (required by those packages) and need the Pulumi CLI to publish or deploy. Each one's `aspire.config.json` registers a custom integration source so `aspire add` offers the packages:
+All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com/two4suited/Sheridan.Aspire.Pulumi) instead of Bicep. They target net11.0 (required by those packages) and need the Pulumi CLI to deploy. Each one's `aspire.config.json` registers a custom integration source so `aspire add` offers the packages:
 
 ```json
 "integrationSources": {
@@ -18,7 +54,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-azure-pulumi-starter`](templates/aspire-azure-pulumi-starter): Blazor frontend and ASP.NET Core API on Azure Container Apps, with optional Azure Managed Redis.
 - [`aspire-aks-pulumi-starter`](templates/aspire-aks-pulumi-starter): The same starter on Azure Kubernetes Service, with a VNet, Application Gateway for Containers and Let's Encrypt TLS. The Azure infrastructure is only declared when publishing or deploying.
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
-- [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (`--api-style minimal|controllers`) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
+- [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (minimal APIs or controllers) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
 
 Every template creates a `.slnx` solution that lists the app's projects.
 

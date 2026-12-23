@@ -1,0 +1,29 @@
+# Aspire-StarterApplication.1
+
+A Blazor frontend and an ASP.NET Core weather API with service discovery, health checks and OpenTelemetry, orchestrated by Aspire and deployed to Azure Container Apps with Pulumi through [`Sheridan.Aspire.Pulumi`](https://github.com/two4suited/Sheridan.Aspire.Pulumi).
+
+## Prerequisites
+
+- .NET 11 SDK
+- [Aspire CLI](https://aspire.dev/get-started/install-cli/)
+- A trusted development certificate: `dotnet dev-certs https --trust`
+- If you created the app with a Redis cache: Docker or Podman running, for local runs
+- To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman running, an Azure subscription, and an account that can create role assignments in it
+
+## Run
+
+```shell
+aspire run
+```
+
+Local runs need no Azure account.
+
+## Deploy
+
+```shell
+aspire deploy
+```
+
+Deploying creates billable Azure resources. `aspire publish` writes the Pulumi program without deploying it (it needs no Pulumi CLI or Azure account), and `aspire destroy` removes what was deployed.
+
+The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, the Container Apps environment, the two services and, if you chose it, Azure Managed Redis.
