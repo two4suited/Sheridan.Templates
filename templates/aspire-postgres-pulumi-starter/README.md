@@ -30,7 +30,18 @@ The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, 
 
 ## The database
 
-The server is an Azure Database for PostgreSQL flexible server (`Standard_B1ms`, 32 GB, 7 days of backups). It only accepts Microsoft Entra sign-in: the API signs in with the managed identity of the Container Apps environment, which is made an administrator of the server, so there is no password. Every project that runs in the environment has that identity. To use a password instead, call `WithPasswordAuthentication()` on the server in `AppHost.cs`.
+The server is an Azure Database for PostgreSQL flexible server (`Standard_B1ms`, 32 GB, 7 days of backups). It only accepts Microsoft Entra sign-in: the API signs in with the managed identity of the Container Apps environment, which is made an administrator of the server, so there is no password. Every project that runs in the environment has that identity.
+
+To use a password instead, pass it as a parameter in `AppHost.cs`:
+
+```csharp
+var password = builder.AddParameter("pg-password", secret: true);
+var postgres = builder.AddPulumiPostgreSQL("postgres")
+    .WithPasswordAuthentication(password: password)
+    .RunAsContainer();
+```
+
+Set the value with the `Parameters__pg_password` environment variable or in the AppHost's user secrets before you deploy; a value set with `pulumi config set` is lost. In this mode the connection strings are also kept in a Key Vault, which the deployment creates.
 
 ### Change the model
 

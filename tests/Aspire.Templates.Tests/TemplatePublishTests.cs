@@ -55,6 +55,10 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal("${envIdentity.principalId}", Text(administrator, "properties", "objectId"));
     });
 
+    [Fact]
+    public Task Postgres_WithRedisCache() => BuildAndPublishAsync(Postgres, ["--use-redis-cache"], check: app =>
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:RedisEnterprise"));
+
     /// <summary><c>dotnet test</c> in the app checks a round trip through the database, which runs in a container.</summary>
     [Fact]
     public async Task Postgres_GeneratedTestReadsAndWritesTheDatabase()

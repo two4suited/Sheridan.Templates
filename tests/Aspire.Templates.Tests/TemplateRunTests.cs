@@ -50,6 +50,7 @@ public class TemplateRunTests(TemplateHive hive)
     [Theory]
     [InlineData("aspire-azure-pulumi-starter")]
     [InlineData("aspire-aks-pulumi-starter")]
+    [InlineData("aspire-postgres-pulumi-starter")]
     public async Task TemplateWithRedisCacheRunsWithoutErrors(string template)
     {
         Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
