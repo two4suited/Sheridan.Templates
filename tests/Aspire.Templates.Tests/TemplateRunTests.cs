@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Aspire.Templates.Tests;
@@ -264,12 +263,24 @@ public class TemplateRunTests(TemplateHive hive)
     {
         var timeout = GetStartupTimeout();
         var stopwatch = Stopwatch.StartNew();
-        IReadOnlyList<ResourceStatus>? resources;
-        Match dashboard;
-        // `aspire run` prints the dashboard's address once the AppHost is up.
-        while (!(dashboard = Regex.Match(run.Output, "https://[^\\s\\u001b]+/login\\?t=[0-9a-f]+")).Success
-            || (resources = await DescribeAsync(projectDirectory, appHost, cancellationToken)) is null)
+        // `aspire ps` may give the path through other links, so compare the part inside the temporary folder.
+        var workDirectory = Path.GetDirectoryName(projectDirectory)!;
+        var suffix = Path.GetRelativePath(Path.GetDirectoryName(workDirectory)!, appHost);
+        string? dashboard;
+        IReadOnlyList<ResourceStatus>? resources = null;
+        while (true)
         {
+            var result = await AspireCli.RunAsync(projectDirectory, ["ps", "--format", "Json"], s_commandTimeout, cancellationToken);
+            dashboard = (ParseJson(result.StandardOutput) as JsonArray)?
+                .OfType<JsonObject>()
+                .Where(host => ((string?)host["appHostPath"])?.EndsWith(suffix, StringComparison.Ordinal) == true)
+                .Select(host => (string?)host["dashboardUrl"])
+                .FirstOrDefault();
+            if (dashboard is not null && (resources = await DescribeAsync(projectDirectory, appHost, cancellationToken)) is not null)
+            {
+                break;
+            }
+
             Assert.False(run.HasExited, $"'aspire run' exited before the dashboard was up.{Environment.NewLine}{run.Output}");
             Assert.True(stopwatch.Elapsed < timeout, $"The dashboard was not up within {timeout}.{Environment.NewLine}{run.Output}");
             await Task.Delay(s_pollInterval, cancellationToken);
@@ -279,7 +290,7 @@ public class TemplateRunTests(TemplateHive hive)
 
         using var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator };
         using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
-        using var response = await client.GetAsync(dashboard.Value, cancellationToken);
+        using var response = await client.GetAsync(dashboard, cancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
