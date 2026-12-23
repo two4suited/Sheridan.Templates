@@ -10,15 +10,6 @@
         "allowPrerelease": false
       }
     },
-    "HostingAzureEntraIdVersion": {
-      "isHidden": true,
-      "valueSource": {
-        "kind": "nugetPackageVersion",
-        "packageId": "Aspire.Hosting.Azure.EntraId",
-        "versionRange": "[17.0.0-0,18.0.0-0)",
-        "allowPrerelease": true
-      }
-    },
     "Framework": { "isHidden": true },
     "appHostHttpPort": { "isHidden": true },
     "appHostHttpsPort": { "isHidden": true },

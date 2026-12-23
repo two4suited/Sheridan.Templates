@@ -31,8 +31,22 @@ Application Gateway for Containers subnets, an AKS cluster with system and workl
 a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTTP-01 issuer.
 
 - `aspire publish` generates the Pulumi program; `aspire deploy` runs `pulumi up`; `aspire destroy` runs `pulumi destroy`.
-- Deploying also requires the AGC preview feature registrations
-  (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
+- The subscription also needs the preview features of Application Gateway for Containers and these resource providers:
+
+  ```bash
+  az feature register --namespace Microsoft.ContainerService --name ManagedGatewayAPIPreview
+  az feature register --namespace Microsoft.ContainerService --name ApplicationLoadBalancerPreview
+  az provider register --namespace Microsoft.ContainerService
+  az provider register --namespace Microsoft.ContainerRegistry
+  az provider register --namespace Microsoft.ManagedIdentity
+  az provider register --namespace Microsoft.Network
+  az provider register --namespace Microsoft.NetworkFunction
+  az provider register --namespace Microsoft.ServiceNetworking
+  az provider register --namespace Microsoft.Cache # only with the Redis cache
+  ```
+
+  Registering takes a while. `az feature show` with the same `--namespace` and `--name` says when a feature is `Registered`;
+  then run the `Microsoft.ContainerService` line again.
 - Node VM size comes from `Azure:AKS:VmSize` and the ACME server from `Parameters:acme-server` in the AppHost's `appsettings.json`.
   Set `Parameters__acme_email` to a real contact address and `Parameters__hostname` to the app's public DNS name before publishing or deploying.
 - Deploying creates billable Azure resources.
