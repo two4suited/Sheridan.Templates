@@ -2,11 +2,13 @@
 
 `dotnet new` and `aspire new` templates for Aspire apps that provision Azure with Pulumi. See [README.md](README.md) for the templates and how to test them.
 
-A merge to `main` reaches users at once. The Tests workflow runs the tests on every pull request; don't merge before it passes. To run them locally:
+A merge to `main` reaches users at once. Brian's pull requests, including those from his Claude sessions, skip the GitHub Actions checks: before merging, run this on the commit to be merged, and say on the pull request that it passed. Don't merge before it does.
 
 ```shell
-dotnet test --project tests/Aspire.Templates.Tests
+scripts/check.sh
 ```
+
+Pull requests from anyone else, Dependabot included, run the Tests workflow: don't merge those before it passes. A new workflow that runs on pull requests needs the same `if` on its jobs.
 
 ## Triaging issues
 

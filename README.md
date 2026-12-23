@@ -72,9 +72,11 @@ Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on 
 dotnet test --project tests/Aspire.Templates.Tests
 ```
 
+`scripts/check.sh` trusts the certificate on Linux and runs the tests.
+
 Set `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` to change how long resources may take to start (default: 300).
 
-The [Tests workflow](.github/workflows/test.yml) runs them on every pull request.
+The [Tests workflow](.github/workflows/test.yml) runs them on pull requests from others; the owner runs `scripts/check.sh` before merging instead.
 
 ## Versions
 
