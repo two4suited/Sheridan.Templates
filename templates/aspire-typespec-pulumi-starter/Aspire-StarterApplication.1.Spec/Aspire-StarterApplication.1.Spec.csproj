@@ -11,6 +11,7 @@
     <!-- The compiler writes here. This matches output-dir in tspconfig.yaml. -->
     <_TspOutput>obj\tsp</_TspOutput>
     <_TspStamp>obj\tsp.stamp</_TspStamp>
+    <_LockFile>$(MSBuildProjectDirectory)/obj/tsp.lock</_LockFile>
     <_NpmStamp>node_modules\.restore-stamp</_NpmStamp>
     <!-- Lists the generated client files, so that only those are ever replaced or deleted. -->
     <_GeneratedList>.generated.txt</_GeneratedList>
@@ -25,6 +26,74 @@
     <None Include="@(TypeSpecFile);tspconfig.yaml;package.json" />
   </ItemGroup>
 
+  <!--
+    Takes or releases a lock on a file, so that builds running at the same time, such as those of the
+    ApiService and Web projects, don't write the same files. A failed build releases it when it ends.
+  -->
+  <UsingTask TaskName="CodeGenerationLock" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+        using System;
+        using System.IO;
+        using System.Threading;
+        using Microsoft.Build.Framework;
+        using Microsoft.Build.Utilities;
+
+        public class CodeGenerationLock : Task, ICancelableTask
+        {
+            private readonly ManualResetEvent _canceled = new ManualResetEvent(false);
+
+            [Required]
+            public string File { get; set; }
+
+            public bool Release { get; set; }
+
+            public void Cancel() { _canceled.Set(); }
+
+            public override bool Execute()
+            {
+                if (Release)
+                {
+                    (BuildEngine4.UnregisterTaskObject(File, RegisteredTaskObjectLifetime.Build) as IDisposable)?.Dispose();
+                    return true;
+                }
+
+                Directory.CreateDirectory(Path.GetDirectoryName(File));
+                var deadline = DateTime.UtcNow.AddMinutes(10);
+                var waiting = false;
+                while (true)
+                {
+                    try
+                    {
+                        var stream = new FileStream(File, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                        BuildEngine4.RegisterTaskObject(File, stream, RegisteredTaskObjectLifetime.Build, false);
+                        return true;
+                    }
+                    catch (IOException) when (DateTime.UtcNow < deadline)
+                    {
+                        if (!waiting)
+                        {
+                            Log.LogMessage(MessageImportance.High, "Waiting for another build to finish generating code.");
+                            waiting = true;
+                        }
+                    }
+
+                    if (_canceled.WaitOne(200)) { return false; }
+                }
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="LockCodeGeneration">
+    <CodeGenerationLock File="$(_LockFile)" />
+  </Target>
+
+  <Target Name="UnlockCodeGeneration" AfterTargets="GenerateFromSpec">
+    <CodeGenerationLock File="$(_LockFile)" Release="true" />
+  </Target>
+
   <Target Name="RestoreTypeSpecPackages" Inputs="package.json;package-lock.json" Outputs="$(_NpmStamp)">
     <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_NodeExitCode" />
@@ -32,6 +101,7 @@
     <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
     <Exec Command="npm install --no-audit --no-fund" />
     <Touch Files="$(_NpmStamp)" AlwaysCreate="true" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <!--
@@ -61,6 +131,7 @@
       <_MissingFiles>@(_MissingFile)</_MissingFiles>
     </PropertyGroup>
     <Delete Condition="'$(_MissingFiles)' != '' Or !Exists('$(_GeneratedList)') Or !Exists('$(_ServerManifest)')" Files="$(_TspStamp)" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <!--
@@ -70,7 +141,7 @@
   -->
   <Target Name="GenerateFromSpec"
           BeforeTargets="Build"
-          DependsOnTargets="RestoreTypeSpecPackages;CheckGeneratedCode"
+          DependsOnTargets="LockCodeGeneration;RestoreTypeSpecPackages;CheckGeneratedCode"
           Inputs="@(TypeSpecFile);tspconfig.yaml;package.json;package-lock.json;$(MSBuildProjectFile)"
           Outputs="$(_TspStamp)">
     <RemoveDir Directories="$(_TspOutput)" />
@@ -105,6 +176,7 @@
     <!-- Only the copied files are used. The emitters' project files would confuse editors. -->
     <RemoveDir Directories="$(_TspOutput)" />
     <Touch Files="$(_TspStamp)" AlwaysCreate="true" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <Target Name="CleanGeneratedCode" AfterTargets="Clean" DependsOnTargets="ReadServerFiles">

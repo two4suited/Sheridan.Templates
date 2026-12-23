@@ -91,6 +91,18 @@ public class TemplatePublishTests(TemplateHive hive)
         await BuildAsync(directory, Path.Combine("TestApp.ApiService", "TestApp.ApiService.csproj"), cancellationToken);
     });
 
+    /// <summary>Both builds generate code from the spec into the same folders, so one has to wait for the other.</summary>
+    [Fact]
+    public Task TypeSpec_BuildsAtTheSameTimeAfterSpecChange() => WithAppAsync(TypeSpec, "TestApp", [], async (directory, cancellationToken) =>
+    {
+        await BuildAsync(directory, "TestApp.slnx", cancellationToken);
+        await File.AppendAllTextAsync(Path.Combine(directory, "TestApp.Spec", "main.tsp"), "// Changed\n", cancellationToken);
+
+        await Task.WhenAll(
+            BuildAsync(directory, Path.Combine("TestApp.ApiService", "TestApp.ApiService.csproj"), cancellationToken),
+            BuildAsync(directory, Path.Combine("TestApp.Web", "TestApp.Web.csproj"), cancellationToken));
+    });
+
     /// <summary>
     /// <c>dotnet test</c> uses VSTest or Microsoft.Testing.Platform, depending on the test framework. The test itself starts
     /// the whole app.
