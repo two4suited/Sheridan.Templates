@@ -32,6 +32,11 @@ public class TemplatePublishTests(TemplateHive hive)
     public Task Empty_WithDefaults() => BuildAndPublishAsync(Empty, check: app =>
         Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:app:ManagedEnvironment"));
 
+    [Theory]
+    [InlineData("--no-https")]
+    [InlineData("--localhost-tld")]
+    public Task Empty_WithOption(string option) => BuildAndPublishAsync(Empty, [option]);
+
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
 

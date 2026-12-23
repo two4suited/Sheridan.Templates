@@ -115,6 +115,7 @@ public class TemplateRunTests(TemplateHive hive)
                 if (template == "aspire-pulumi-empty")
                 {
                     await AssertDashboardAnswersAsync(run, projectDirectory, appHost, cancellationToken);
+                    await AssertNoErrorLogsAsync(projectDirectory, appHost, cancellationToken);
                     return;
                 }
 
@@ -130,8 +131,7 @@ public class TemplateRunTests(TemplateHive hive)
 
                 await AssertPagesWorkAsync(template, resources, cancellationToken);
 
-                var errorLogs = await GetErrorLogsAsync(projectDirectory, appHost, cancellationToken);
-                Assert.True(errorLogs.Count == 0, $"Resources logged errors during startup:{Environment.NewLine}{string.Join(Environment.NewLine, errorLogs)}");
+                await AssertNoErrorLogsAsync(projectDirectory, appHost, cancellationToken);
             }
             finally
             {
@@ -314,6 +314,12 @@ public class TemplateRunTests(TemplateHive hive)
                 (r["urls"] as JsonArray)?.OfType<JsonObject>().Select(u => (string?)u["url"]).FirstOrDefault(u => u?.StartsWith("https://", StringComparison.Ordinal) == true),
                 r["environment"] as JsonObject))
             .ToArray();
+    }
+
+    private static async Task AssertNoErrorLogsAsync(string projectDirectory, string appHost, CancellationToken cancellationToken)
+    {
+        var errorLogs = await GetErrorLogsAsync(projectDirectory, appHost, cancellationToken);
+        Assert.True(errorLogs.Count == 0, $"Resources logged errors during startup:{Environment.NewLine}{string.Join(Environment.NewLine, errorLogs)}");
     }
 
     private static async Task<IReadOnlyList<string>> GetErrorLogsAsync(string projectDirectory, string appHost, CancellationToken cancellationToken)
