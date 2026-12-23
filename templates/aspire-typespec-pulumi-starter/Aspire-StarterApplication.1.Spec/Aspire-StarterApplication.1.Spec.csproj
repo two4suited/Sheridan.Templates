@@ -31,38 +31,55 @@
     ApiService and Web projects, don't write the same files. A failed build releases it when it ends.
   -->
   <UsingTask TaskName="CodeGenerationLock" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <File ParameterType="System.String" Required="true" />
-      <Release ParameterType="System.Boolean" />
-    </ParameterGroup>
     <Task>
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        if (Release)
-        {
-            (BuildEngine4.UnregisterTaskObject(File, RegisteredTaskObjectLifetime.Build) as System.IDisposable)?.Dispose();
-            return true;
-        }
+      <Code Type="Class" Language="cs"><![CDATA[
+        using System;
+        using System.IO;
+        using System.Threading;
+        using Microsoft.Build.Framework;
+        using Microsoft.Build.Utilities;
 
-        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(File));
-        var deadline = System.DateTime.UtcNow.AddMinutes(10);
-        var waiting = false;
-        while (true)
+        public class CodeGenerationLock : Task, ICancelableTask
         {
-            try
+            private readonly ManualResetEvent _canceled = new ManualResetEvent(false);
+
+            [Required]
+            public string File { get; set; }
+
+            public bool Release { get; set; }
+
+            public void Cancel() { _canceled.Set(); }
+
+            public override bool Execute()
             {
-                var stream = new System.IO.FileStream(File, System.IO.FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None);
-                BuildEngine4.RegisterTaskObject(File, stream, RegisteredTaskObjectLifetime.Build, false);
-                break;
-            }
-            catch (System.IO.IOException) when (System.DateTime.UtcNow < deadline)
-            {
-                if (!waiting)
+                if (Release)
                 {
-                    Log.LogMessage(MessageImportance.High, "Waiting for another build to finish generating code.");
-                    waiting = true;
+                    (BuildEngine4.UnregisterTaskObject(File, RegisteredTaskObjectLifetime.Build) as IDisposable)?.Dispose();
+                    return true;
                 }
 
-                System.Threading.Thread.Sleep(200);
+                Directory.CreateDirectory(Path.GetDirectoryName(File));
+                var deadline = DateTime.UtcNow.AddMinutes(10);
+                var waiting = false;
+                while (true)
+                {
+                    try
+                    {
+                        var stream = new FileStream(File, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                        BuildEngine4.RegisterTaskObject(File, stream, RegisteredTaskObjectLifetime.Build, false);
+                        return true;
+                    }
+                    catch (IOException) when (DateTime.UtcNow < deadline)
+                    {
+                        if (!waiting)
+                        {
+                            Log.LogMessage(MessageImportance.High, "Waiting for another build to finish generating code.");
+                            waiting = true;
+                        }
+                    }
+
+                    if (_canceled.WaitOne(200)) { return false; }
+                }
             }
         }
       ]]></Code>
@@ -84,6 +101,7 @@
     <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
     <Exec Command="npm install --no-audit --no-fund" />
     <Touch Files="$(_NpmStamp)" AlwaysCreate="true" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <!--
@@ -113,6 +131,7 @@
       <_MissingFiles>@(_MissingFile)</_MissingFiles>
     </PropertyGroup>
     <Delete Condition="'$(_MissingFiles)' != '' Or !Exists('$(_GeneratedList)') Or !Exists('$(_ServerManifest)')" Files="$(_TspStamp)" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <!--
@@ -157,6 +176,7 @@
     <!-- Only the copied files are used. The emitters' project files would confuse editors. -->
     <RemoveDir Directories="$(_TspOutput)" />
     <Touch Files="$(_TspStamp)" AlwaysCreate="true" />
+    <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
   <Target Name="CleanGeneratedCode" AfterTargets="Clean" DependsOnTargets="ReadServerFiles">
