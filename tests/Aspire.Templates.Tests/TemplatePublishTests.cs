@@ -19,6 +19,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Entra = "aspire-entra-pulumi-starter";
     private const string TypeSpec = "aspire-typespec-pulumi-starter";
     private const string Empty = "aspire-pulumi-empty";
+    private const string Postgres = "aspire-postgres-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -36,6 +37,35 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--no-https")]
     [InlineData("--localhost-tld")]
     public Task Empty_WithOption(string option) => BuildAndPublishAsync(Empty, [option]);
+
+    [Fact]
+    public Task Postgres_WithDefaults() => BuildAndPublishAsync(Postgres, check: app =>
+    {
+        foreach (var type in new[] { "Server", "Database", "Administrator" })
+        {
+            Assert.Contains(app.Resources, r => Text(r.Value, "type") == $"azure-native:dbforpostgresql:{type}");
+        }
+
+        // No password: only Entra sign-in, with the environment's identity as the administrator. The connection string
+        // names the server, so it is only added while deploying.
+        var server = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:dbforpostgresql:Server");
+        Assert.Equal("Enabled", Text(server, "properties", "authConfig", "activeDirectoryAuth"));
+        Assert.Equal("Disabled", Text(server, "properties", "authConfig", "passwordAuth"));
+        var administrator = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:dbforpostgresql:Administrator");
+        Assert.Equal("${envIdentity.principalId}", Text(administrator, "properties", "objectId"));
+    });
+
+    [Fact]
+    public Task Postgres_WithRedisCache() => BuildAndPublishAsync(Postgres, ["--use-redis-cache"], check: app =>
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:RedisEnterprise"));
+
+    /// <summary><c>dotnet test</c> in the app checks a round trip through the database, which runs in a container.</summary>
+    [Fact]
+    public async Task Postgres_GeneratedTestReadsAndWritesTheDatabase()
+    {
+        Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
+        await DotnetTestWorks(Postgres, "xUnit.net", "v3");
+    }
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);

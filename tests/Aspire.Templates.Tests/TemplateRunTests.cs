@@ -32,7 +32,16 @@ public class TemplateRunTests(TemplateHive hive)
 
     [Theory]
     [MemberData(nameof(AllTemplates))]
-    public Task TemplateCreatesAppThatRunsWithoutErrors(string template) => RunAppAsync(template, useRedisCache: false);
+    public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
+    {
+        // The database of this template is a container in local runs.
+        if (template == "aspire-postgres-pulumi-starter")
+        {
+            Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
+        }
+
+        await RunAppAsync(template, useRedisCache: false);
+    }
 
     /// <summary>
     /// The Redis cache is a container in local runs. <c>aspire new</c> has no arguments for the options of a template, so
@@ -41,9 +50,10 @@ public class TemplateRunTests(TemplateHive hive)
     [Theory]
     [InlineData("aspire-azure-pulumi-starter")]
     [InlineData("aspire-aks-pulumi-starter")]
+    [InlineData("aspire-postgres-pulumi-starter")]
     public async Task TemplateWithRedisCacheRunsWithoutErrors(string template)
     {
-        Assert.SkipUnless(await IsDockerAvailableAsync(), "Docker is not running.");
+        Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         await RunAppAsync(template, useRedisCache: true);
     }
 
@@ -200,21 +210,6 @@ public class TemplateRunTests(TemplateHive hive)
         // The data page shows what the API returned, or an error.
         var (path, expected) = template == "aspire-typespec-pulumi-starter" ? ("/todos", "Edit main.tsp") : ("/weather", "<td>");
         Assert.Contains(expected, await client.GetStringAsync(path, cancellationToken), StringComparison.Ordinal);
-    }
-
-    private static async Task<bool> IsDockerAvailableAsync()
-    {
-        try
-        {
-            using var docker = Process.Start(new ProcessStartInfo("docker", ["info"]) { RedirectStandardOutput = true, RedirectStandardError = true });
-            await Task.WhenAll(docker!.StandardOutput.ReadToEndAsync(), docker.StandardError.ReadToEndAsync());
-            await docker.WaitForExitAsync();
-            return docker.ExitCode == 0;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            return false;
-        }
     }
 
     private static string ResolveAppHost(string projectDirectory)
