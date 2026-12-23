@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Aspire.Templates.Tests;
@@ -111,6 +112,13 @@ public class TemplateRunTests(TemplateHive hive)
             using var run = AspireCli.Start(projectDirectory, ["run", "--isolated", "--apphost", appHost], s_entraSettings);
             try
             {
+                // The empty template has no resources to wait for in a local run, only the dashboard.
+                if (template == "aspire-pulumi-empty")
+                {
+                    await AssertDashboardAnswersAsync(run, projectDirectory, appHost, cancellationToken);
+                    return;
+                }
+
                 await WaitForAllResourcesToStartAsync(run, projectDirectory, appHost, cancellationToken);
 
                 // Give the resources a moment to flush telemetry and surface any errors that occur right after startup.
@@ -250,6 +258,29 @@ public class TemplateRunTests(TemplateHive hive)
 
             await Task.Delay(s_pollInterval, cancellationToken);
         }
+    }
+
+    private static async Task AssertDashboardAnswersAsync(AspireCli.CliProcess run, string projectDirectory, string appHost, CancellationToken cancellationToken)
+    {
+        var timeout = GetStartupTimeout();
+        var stopwatch = Stopwatch.StartNew();
+        IReadOnlyList<ResourceStatus>? resources;
+        Match dashboard;
+        // `aspire run` prints the dashboard's address once the AppHost is up.
+        while (!(dashboard = Regex.Match(run.Output, "https://[^\\s\\u001b]+/login\\?t=[0-9a-f]+")).Success
+            || (resources = await DescribeAsync(projectDirectory, appHost, cancellationToken)) is null)
+        {
+            Assert.False(run.HasExited, $"'aspire run' exited before the dashboard was up.{Environment.NewLine}{run.Output}");
+            Assert.True(stopwatch.Elapsed < timeout, $"The dashboard was not up within {timeout}.{Environment.NewLine}{run.Output}");
+            await Task.Delay(s_pollInterval, cancellationToken);
+        }
+
+        Assert.True(resources.Count == 0, $"Expected no resources:{Environment.NewLine}{Format(resources)}");
+
+        using var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
+        using var response = await client.GetAsync(dashboard.Value, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     private static async Task<IReadOnlyList<ResourceStatus>?> DescribeAsync(string projectDirectory, string appHost, CancellationToken cancellationToken)

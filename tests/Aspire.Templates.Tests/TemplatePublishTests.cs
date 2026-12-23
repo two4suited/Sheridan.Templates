@@ -18,6 +18,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Aks = "aspire-aks-pulumi-starter";
     private const string Entra = "aspire-entra-pulumi-starter";
     private const string TypeSpec = "aspire-typespec-pulumi-starter";
+    private const string Empty = "aspire-pulumi-empty";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -26,6 +27,10 @@ public class TemplatePublishTests(TemplateHive hive)
         ["Parameters__acme_email"] = "admin@example.com",
         ["Parameters__hostname"] = "app.example.com",
     };
+
+    [Fact]
+    public Task Empty_WithDefaults() => BuildAndPublishAsync(Empty, check: app =>
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:app:ManagedEnvironment"));
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);

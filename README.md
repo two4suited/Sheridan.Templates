@@ -35,7 +35,7 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, TypeSpec |
 | `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, TypeSpec |
 | `--api-style` | `minimal`, `controllers` | TypeSpec |
-| `--no-https` | off | Azure, AKS, TypeSpec |
+| `--no-https` | off | Empty, Azure, AKS, TypeSpec |
 | `--localhost-tld` | off | All |
 
 ## Templates
@@ -51,6 +51,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 }
 ```
 
+- [`aspire-pulumi-empty`](templates/aspire-pulumi-empty): an AppHost with a Pulumi stack and an Azure Container Apps environment, and no sample app, for your own projects.
 - [`aspire-azure-pulumi-starter`](templates/aspire-azure-pulumi-starter): Blazor frontend and ASP.NET Core API on Azure Container Apps, with optional Azure Managed Redis.
 - [`aspire-aks-pulumi-starter`](templates/aspire-aks-pulumi-starter): The same starter on Azure Kubernetes Service, with a VNet, Application Gateway for Containers and Let's Encrypt TLS. The Azure infrastructure is only declared when publishing or deploying.
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
