@@ -42,7 +42,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 #if (HasHttpsProfile)
-app.UseHttpsRedirection();
+// The health probe of Application Gateway for Containers asks the host "localhost" over plain HTTP, and only gets traffic
+// sent to the app when the answer is a success, so it isn't redirected. Visitors use the app's own hostname.
+app.UseWhen(
+    context => app.Environment.IsDevelopment() || context.Request.Host.Host != "localhost",
+    branch => branch.UseHttpsRedirection());
 
 #endif
 app.UseAntiforgery();

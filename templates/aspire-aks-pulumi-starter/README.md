@@ -78,7 +78,16 @@ on a cluster yet.
    aspire deploy
    ```
 
-2. Get the credentials of the cluster with `az aks get-credentials`. The gateway doesn't start while the `web-tls` secret of its HTTPS listener is
+2. Get the credentials of the cluster. `<stack name>` is the name in `AddPulumiStack(...)` in the AppHost's `AppHost.cs`, and `<environment>` is
+   `production` unless you passed `--environment`:
+
+   ```bash
+   az aks get-credentials --resource-group <stack name>-aks-rg-<environment> --name <stack name>-aks-<environment>
+   ```
+
+   Long names are shortened; the stack outputs `aksResourceGroup` and `aksName` hold the ones in use.
+
+   The gateway doesn't start while the `web-tls` secret of its HTTPS listener is
    missing, so `aspire deploy` creates a temporary self-signed certificate there. If it warned that it couldn't, create one yourself:
 
    ```bash
@@ -96,6 +105,8 @@ on a cluster yet.
 4. Create a CNAME record for the hostname that points at that address.
 
 cert-manager then replaces the temporary certificate; `kubectl get certificate web-tls` shows when it is ready. Until then browsers warn about the certificate.
+
+Open the app at `https://` followed by the hostname. Requests made over plain HTTP are redirected there, unless the app was created with `--no-https`.
 
 Let's Encrypt limits how often you can request certificates. While you try things out, set `Parameters:acme-server` to the staging server,
 `https://acme-staging-v02.api.letsencrypt.org/directory`. Browsers don't trust its certificates. To switch to production, change the server back,

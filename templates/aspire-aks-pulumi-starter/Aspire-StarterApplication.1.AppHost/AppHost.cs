@@ -52,6 +52,12 @@ if (!builder.ExecutionContext.IsRunMode)
 
     var publicLb = aks.AddLoadBalancer("public", albSubnet);
 
+#if HasHttpsProfile
+    // The gateway also listens on port 80. With the HTTPS port known, the frontend redirects requests made over plain HTTP.
+    webfrontend.WithEnvironment("HTTPS_PORT", "443");
+
+#endif
+
     var acmeEmail = builder.AddParameter("acme-email");
     var acmeServer = builder.Configuration["Parameters:acme-server"]
         ?? throw new InvalidOperationException("Parameters:acme-server must specify an ACME server URL.");
