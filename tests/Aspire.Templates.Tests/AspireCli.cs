@@ -23,8 +23,10 @@ internal static class AspireCli
         RunAsync(Start(workingDirectory, args, environment), timeout, cancellationToken);
 
     /// <summary>Runs a .NET CLI command to completion.</summary>
-    public static Task<CliResult> RunDotnetAsync(string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken) =>
-        RunAsync(new CliProcess("dotnet", workingDirectory, args), timeout, cancellationToken);
+    public static Task<CliResult> RunDotnetAsync(
+        string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? environment = null) =>
+        RunAsync(new CliProcess("dotnet", workingDirectory, args, environment), timeout, cancellationToken);
 
     /// <summary>Starts an Aspire CLI command that keeps running.</summary>
     public static CliProcess Start(string workingDirectory, IEnumerable<string> args, IReadOnlyDictionary<string, string>? environment = null) =>
