@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -55,6 +57,62 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--no-https", false)]
     [InlineData("--localhost-tld", true)]
     public Task Aks_WithOption(string option, bool redirect) => BuildAndPublishAsync(Aks, [option], check: app => AssertAksSettings(app, redirect));
+
+    /// <summary>
+    /// The deployed frontend redirects visitors from plain HTTP to HTTPS, but not the gateway's health probe, which asks
+    /// the host <c>localhost</c> and would take the app out of service on a redirect.
+    /// </summary>
+    [Fact]
+    public Task Aks_FrontendRedirectsVisitorsButNotTheHealthProbe() => WithAppAsync(Aks, "TestApp", [], async (directory, cancellationToken) =>
+    {
+        var web = Path.Combine(directory, "TestApp.Web");
+        await BuildAsync(directory, Path.Combine("TestApp.Web", "TestApp.Web.csproj"), cancellationToken);
+
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        // As on the cluster, where the published ConfigMap sets these.
+        using var process = new AspireCli.CliProcess("dotnet", web, ["run", "--no-build", "--no-launch-profile"], new Dictionary<string, string>
+        {
+            ["ASPNETCORE_ENVIRONMENT"] = "Production",
+            ["HTTP_PORTS"] = port.ToString(CultureInfo.InvariantCulture),
+            ["HTTPS_PORT"] = "443",
+            ["ASPNETCORE_FORWARDEDHEADERS_ENABLED"] = "true",
+        });
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+
+        async Task<HttpStatusCode> GetAsync(string host, string? forwardedProto)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{port}/");
+            request.Headers.Host = host;
+            if (forwardedProto is not null)
+            {
+                request.Headers.Add("X-Forwarded-Proto", forwardedProto);
+            }
+
+            using var response = await http.SendAsync(request, cancellationToken);
+            return response.StatusCode;
+        }
+
+        var deadline = DateTime.UtcNow.AddMinutes(2);
+        while (true)
+        {
+            try
+            {
+                Assert.Equal(HttpStatusCode.OK, await GetAsync("localhost", forwardedProto: null));
+                break;
+            }
+            catch (HttpRequestException) when (!process.HasExited && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            }
+        }
+
+        Assert.Equal(HttpStatusCode.TemporaryRedirect, await GetAsync("app.example.com", "http"));
+        Assert.Equal(HttpStatusCode.OK, await GetAsync("app.example.com", "https"));
+    });
 
     [Fact]
     public Task Entra_WithDefaults() => BuildAndPublishAsync(Entra, check: AssertEntraSettings);
