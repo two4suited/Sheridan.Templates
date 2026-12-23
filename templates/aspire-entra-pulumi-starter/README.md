@@ -40,7 +40,7 @@ Resources are created in `eastus`. To use another region, set it on the stack in
 builder.AddPulumiStack("<your stack name>").WithConfig("location", "westeurope");
 ```
 
-Keep the stack name that's already there. Changing the region of a deployed app replaces its resources.
+Keep the stack name that's already there. It applies to every environment you deploy, and changing the region of a deployed app replaces its resources.
 
 ## Sign in locally
 
