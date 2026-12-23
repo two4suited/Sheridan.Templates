@@ -1,0 +1,13 @@
+@ApiService_HostAddress = http://localhost:5301
+
+GET {{ApiService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{ApiService_HostAddress}}/weatherforecast
+Content-Type: application/json
+
+{ "date": "2027-01-01", "temperatureC": 12, "summary": "Mild" }
+
+###
