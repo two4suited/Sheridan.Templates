@@ -33,8 +33,7 @@ var webIdentity = builder.AddPulumiAzureUserAssignedIdentity("webfrontend-identi
 var webEntra = builder.AddPulumiEntraId("webfrontend-entra")
     .WithApiPermissions(apiEntra, "access_as_user")
     .WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("User.Read"))
-    .PublishWithFederatedManagedIdentityCredential(
-        builder.CreateResourceBuilder<IPulumiManagedIdentityResource>(webIdentity.Resource));
+    .PublishWithFederatedManagedIdentityCredential(webIdentity);
 
 var webFrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterApplication.1.Web/Aspire-StarterApplication.1.Web.csproj")
     .WithComputeEnvironment(env)

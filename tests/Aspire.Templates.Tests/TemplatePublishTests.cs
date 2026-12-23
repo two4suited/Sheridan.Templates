@@ -214,6 +214,12 @@ public class TemplatePublishTests(TemplateHive hive)
             .Select(i => i.ToString())
             .ToArray();
 
+        // The API requires the scope that the AppHost declares on its registration.
+        var appHost = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.AppHost", "AppHost.cs"));
+        var scope = Regex.Match(appHost, "WithScope\\(\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(scope);
+        Assert.Contains($".RequireScope(\"{scope}\")", File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs")), StringComparison.Ordinal);
+
         // The scope the frontend asks for starts with the API's Application ID URI.
         Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azuread:index/applicationIdentifierUri:ApplicationIdentifierUri");
 

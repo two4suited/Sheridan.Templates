@@ -28,7 +28,14 @@ Pulumi creates two app registrations with the rest of the infrastructure:
 - `apiservice-entra` for the API, which exposes the `access_as_user` scope.
 - `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost`. The deployed frontend proves its identity with the `webfrontend-identity` managed identity, so there is no client secret. Only the frontend's container app has that identity, so the API and apps you add later can't get tokens as the frontend.
 
-The API only accepts tokens with the `access_as_user` scope, and answers others with `403 Forbidden`. If you add scopes, set the one each endpoint needs in the API's `Program.cs`.
+The API only accepts tokens with the `access_as_user` scope. It answers `401 Unauthorized` without a valid token, and `403 Forbidden` when the scope is missing. To require another scope on an endpoint, give the endpoint its own policy in the API's `Program.cs`:
+
+```csharp
+app.MapGet("/reports", GetReports)
+    .RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireScope("reports.read"));
+```
+
+That policy replaces the default one, so the endpoint no longer requires `access_as_user`. `.RequireScope(...)` or `[RequiredScope]` on the endpoint alone is not enforced here.
 
 Each user is asked to consent to `access_as_user` and Microsoft Graph's `User.Read` the first time they sign in, unless an administrator grants consent for the whole tenant on the frontend's registration. If your tenant doesn't allow users to consent, an administrator has to do that.
 

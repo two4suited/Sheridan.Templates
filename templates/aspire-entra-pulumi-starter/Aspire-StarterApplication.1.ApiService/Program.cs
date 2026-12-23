@@ -16,6 +16,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration);
 
 // Callers need a token for a signed-in user with the scope that the AppHost declares on the API's app registration.
+// The README shows how to require another scope on an endpoint.
 var accessAsUser = new AuthorizationPolicyBuilder()
     .RequireAuthenticatedUser()
     .RequireScope("access_as_user")
