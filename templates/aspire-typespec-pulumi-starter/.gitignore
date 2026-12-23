@@ -3,6 +3,9 @@ obj/
 .vs/
 *.user
 
+# Written by 'aspire publish' and 'aspire deploy'
+aspire-output/
+
 # TypeSpec: restored packages and generated code
 node_modules/
 .generated.txt

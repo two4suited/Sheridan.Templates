@@ -142,6 +142,11 @@ public class TemplateRunTests(TemplateHive hive)
             Assert.Equal("test-secret", (string?)frontend.Environment?["AzureAd__ClientSecret"]);
             Assert.Equal($"api://{ApiClientId}/access_as_user", (string?)frontend.Environment?["DownstreamApis__apiservice-entra__Scopes__0"]);
             Assert.Contains($"client_id={FrontendClientId}", response.Headers.Location!.Query, StringComparison.Ordinal);
+
+            // API tools load the OpenAPI document without signing in.
+            var api = resources.Single(r => r.Name == "apiservice");
+            Assert.True(api.HttpsUrl is not null, "The API has no HTTPS address.");
+            Assert.Contains("\"openapi\"", await client.GetStringAsync(new Uri(new Uri(api.HttpsUrl), "/openapi/v1.json"), cancellationToken), StringComparison.Ordinal);
             return;
         }
 

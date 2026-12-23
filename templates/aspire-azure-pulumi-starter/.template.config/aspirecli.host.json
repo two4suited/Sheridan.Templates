@@ -6,7 +6,7 @@
       "valueSource": {
         "kind": "nugetPackageVersion",
         "packageId": "Aspire.Hosting.AppHost",
-        "versionRange": "[17.0.0,)",
+        "versionRange": "[17.0.0,18.0.0)",
         "allowPrerelease": false
       }
     },

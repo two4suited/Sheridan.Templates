@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -41,6 +42,7 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("My.App")]
     [InlineData("my-app")]
     [InlineData("1App")]
+    [InlineData("my-app_x&y")]
     public Task Azure_WithName(string name) => BuildAndPublishAsync(Azure, name: name);
 
     [Fact]
@@ -142,6 +144,27 @@ public class TemplatePublishTests(TemplateHive hive)
     }
 
     public static TheoryData<string> AllTemplates() => new(Templates.Names);
+
+    /// <summary>Without an upper limit, <c>aspire new</c> would pick a major version that the Sheridan packages aren't built for.</summary>
+    [Theory]
+    [MemberData(nameof(AllTemplates))]
+    public void Template_StaysOnOneAspireMajorVersion(string template)
+    {
+        var file = Path.Combine(Templates.Directory, template, ".template.config", "aspirecli.host.json");
+        var range = (string)JsonNode.Parse(File.ReadAllText(file))!["symbolInfo"]!["AspirePackagesVersion"]!["valueSource"]!["versionRange"]!;
+        var match = Regex.Match(range, @"^\[([0-9]+)\.0\.0,([0-9]+)\.0\.0\)$");
+        Assert.True(match.Success, $"Unexpected version range '{range}'.");
+        Assert.Equal(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) + 1, int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [MemberData(nameof(AllTemplates))]
+    public Task Template_CreatesReadmeAndGitIgnore(string template) => WithAppAsync(template, "TestApp", [], (directory, _) =>
+    {
+        Assert.True(File.Exists(Path.Combine(directory, "README.md")), "The app has no README.md.");
+        Assert.True(File.Exists(Path.Combine(directory, ".gitignore")), "The app has no .gitignore.");
+        return Task.CompletedTask;
+    });
 
     private static void AssertAksSettings(PublishedApp app)
     {
