@@ -11,6 +11,7 @@
     <!-- The compiler writes here. This matches output-dir in tspconfig.yaml. -->
     <_TspOutput>obj\tsp</_TspOutput>
     <_TspStamp>obj\tsp.stamp</_TspStamp>
+    <_LockFile>$(MSBuildProjectDirectory)/obj/tsp.lock</_LockFile>
     <_NpmStamp>node_modules\.restore-stamp</_NpmStamp>
     <!-- Lists the generated client files, so that only those are ever replaced or deleted. -->
     <_GeneratedList>.generated.txt</_GeneratedList>
@@ -24,6 +25,57 @@
     <TypeSpecFile Include="**\*.tsp" Exclude="node_modules\**" />
     <None Include="@(TypeSpecFile);tspconfig.yaml;package.json" />
   </ItemGroup>
+
+  <!--
+    Takes or releases a lock on a file, so that builds running at the same time, such as those of the
+    ApiService and Web projects, don't write the same files. A failed build releases it when it ends.
+  -->
+  <UsingTask TaskName="CodeGenerationLock" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <File ParameterType="System.String" Required="true" />
+      <Release ParameterType="System.Boolean" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (Release)
+        {
+            (BuildEngine4.UnregisterTaskObject(File, RegisteredTaskObjectLifetime.Build) as System.IDisposable)?.Dispose();
+            return true;
+        }
+
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(File));
+        var deadline = System.DateTime.UtcNow.AddMinutes(10);
+        var waiting = false;
+        while (true)
+        {
+            try
+            {
+                var stream = new System.IO.FileStream(File, System.IO.FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None);
+                BuildEngine4.RegisterTaskObject(File, stream, RegisteredTaskObjectLifetime.Build, false);
+                break;
+            }
+            catch (System.IO.IOException) when (System.DateTime.UtcNow < deadline)
+            {
+                if (!waiting)
+                {
+                    Log.LogMessage(MessageImportance.High, "Waiting for another build to finish generating code.");
+                    waiting = true;
+                }
+
+                System.Threading.Thread.Sleep(200);
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="LockCodeGeneration">
+    <CodeGenerationLock File="$(_LockFile)" />
+  </Target>
+
+  <Target Name="UnlockCodeGeneration" AfterTargets="GenerateFromSpec">
+    <CodeGenerationLock File="$(_LockFile)" Release="true" />
+  </Target>
 
   <Target Name="RestoreTypeSpecPackages" Inputs="package.json;package-lock.json" Outputs="$(_NpmStamp)">
     <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
@@ -70,7 +122,7 @@
   -->
   <Target Name="GenerateFromSpec"
           BeforeTargets="Build"
-          DependsOnTargets="RestoreTypeSpecPackages;CheckGeneratedCode"
+          DependsOnTargets="LockCodeGeneration;RestoreTypeSpecPackages;CheckGeneratedCode"
           Inputs="@(TypeSpecFile);tspconfig.yaml;package.json;package-lock.json;$(MSBuildProjectFile)"
           Outputs="$(_TspStamp)">
     <RemoveDir Directories="$(_TspOutput)" />
