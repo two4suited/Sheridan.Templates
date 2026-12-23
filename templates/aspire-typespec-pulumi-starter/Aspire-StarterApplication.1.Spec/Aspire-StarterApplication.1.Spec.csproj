@@ -32,7 +32,13 @@
   -->
   <UsingTask TaskName="CodeGenerationLock" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <Task>
+      <!--
+        The first line of the code changes on every build, so the task is compiled again each time. A build
+        server otherwise reuses the compiled task, and `dotnet build -mt`, which builds these projects
+        for `aspire run`, then fails with MSB0001.
+      -->
       <Code Type="Class" Language="cs"><![CDATA[
+        // $([System.Guid]::NewGuid())
         using System;
         using System.IO;
         using System.Threading;

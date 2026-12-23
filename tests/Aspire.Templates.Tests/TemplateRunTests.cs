@@ -47,6 +47,42 @@ public class TemplateRunTests(TemplateHive hive)
         await RunAppAsync(template, useRedisCache: true);
     }
 
+    /// <summary>
+    /// <c>aspire run</c> builds the AppHost and then, with <c>-mt</c>, each project. The other tests turn off the MSBuild
+    /// server and node reuse, which hides failures that only happen when the second build reuses the first one's process.
+    /// </summary>
+    [Fact]
+    public async Task TypeSpecAppBuildsAsAspireRunDoesWithTheBuildServer()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var output = TestContext.Current.TestOutputHelper!;
+        var workDirectory = Directory.CreateTempSubdirectory("aspire-tpl-").FullName;
+        var projectDirectory = Path.Combine(workDirectory, "TestApp");
+        var serverOn = new Dictionary<string, string>
+        {
+            ["MSBUILDDISABLENODEREUSE"] = "0",
+            ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "1",
+        };
+
+        async Task BuildAsync(params string[] args)
+        {
+            var result = await AspireCli.RunDotnetAsync(projectDirectory, ["build", .. args], s_newTimeout, cancellationToken, serverOn);
+            Assert.True(result.ExitCode == 0, $"'dotnet build {string.Join(' ', args)}' failed.{Environment.NewLine}{result.Output}");
+        }
+
+        try
+        {
+            await hive.CreateAppAsync("aspire-typespec-pulumi-starter", "TestApp", projectDirectory, [], cancellationToken);
+            await BuildAsync("TestApp.AppHost/TestApp.AppHost.csproj");
+            await BuildAsync("TestApp.Spec/TestApp.Spec.csproj", "-mt");
+        }
+        finally
+        {
+            await AspireCli.RunDotnetAsync(workDirectory, ["build-server", "shutdown"], s_commandTimeout, CancellationToken.None);
+            await Templates.TryDeleteDirectoryAsync(workDirectory, output);
+        }
+    }
+
     private async Task RunAppAsync(string template, bool useRedisCache)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
