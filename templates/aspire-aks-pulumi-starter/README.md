@@ -54,7 +54,7 @@ a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTT
 ## DNS and TLS
 
 The gateway only answers for the `hostname` parameter, and Let's Encrypt only issues a certificate once that name resolves to the gateway.
-These steps come from the documentation of the products involved and have not been tried on a cluster yet:
+The template's authors followed these steps on a real cluster on 2026-12-23 and got a trusted Let's Encrypt certificate:
 
 1. Deploy with the hostname you want to use, in a DNS zone you control. Use a subdomain, because the root of a zone can't have the CNAME record of step 4:
 
