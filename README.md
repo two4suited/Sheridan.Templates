@@ -58,6 +58,16 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 
 Every template creates a `.slnx` solution that lists the app's projects.
 
+## Shared files
+
+Each template is a complete copy of an app, because `aspire new` fetches only that template's folder. Files that templates have in common, such as `ServiceDefaults` and most of the frontend, have a master copy in [`shared`](shared), at the same path as in a template.
+
+- Change the file in `shared`, then run `scripts/sync-shared.sh`. It copies it into every template that has a file at that path.
+- A template that needs its own version is listed in [`shared/own-files.txt`](shared/own-files.txt).
+- A new template gets a shared file by copying it from `shared`.
+
+A test fails when a copy differs.
+
 ## Testing
 
 [`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates):
@@ -80,7 +90,7 @@ The [Tests workflow](.github/workflows/test.yml) runs them on pull requests from
 
 ## Versions
 
-There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match.
+There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh <template>` with a template it changed, which copies the change to `shared` and the other templates.
 
 ## License
 
