@@ -100,11 +100,22 @@
     <CodeGenerationLock File="$(_LockFile)" Release="true" />
   </Target>
 
-  <Target Name="RestoreTypeSpecPackages" Inputs="package.json;package-lock.json" Outputs="$(_NpmStamp)">
-    <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+  <!-- Called only when Node.js is about to be used, so an up-to-date build does not need it. -->
+  <Target Name="CheckNodeVersion">
+    <Exec Command="node --version" IgnoreExitCode="true" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_NodeExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="_NodeVersion" />
     </Exec>
     <Error Condition="'$(_NodeExitCode)' != '0'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and 'node' was not found." />
+    <!-- "v22.1.0" is read as major version 22. Output in another form is left for npm to judge. -->
+    <PropertyGroup>
+      <_NodeMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_NodeVersion)', '(?:^|;)v(\d+)\.\d+\.\d+').Groups[1].Value)</_NodeMajor>
+    </PropertyGroup>
+    <Error Condition="'$(_NodeMajor)' != '' And '$(_NodeMajor)' &lt; '22'" Text="Node.js 22 or later is required to generate code from the TypeSpec files, and this is $(_NodeVersion)." />
+  </Target>
+
+  <Target Name="RestoreTypeSpecPackages" Inputs="package.json;package-lock.json" Outputs="$(_NpmStamp)">
+    <CallTarget Targets="CheckNodeVersion" />
     <Exec Command="npm install --no-audit --no-fund" />
     <Touch Files="$(_NpmStamp)" AlwaysCreate="true" />
     <OnError ExecuteTargets="UnlockCodeGeneration" />
@@ -150,6 +161,7 @@
           DependsOnTargets="LockCodeGeneration;RestoreTypeSpecPackages;CheckGeneratedCode"
           Inputs="@(TypeSpecFile);tspconfig.yaml;package.json;package-lock.json;$(MSBuildProjectFile)"
           Outputs="$(_TspStamp)">
+    <CallTarget Targets="CheckNodeVersion" />
     <RemoveDir Directories="$(_TspOutput)" />
     <Exec Command="node node_modules/@typespec/compiler/cmd/tsp.js compile . --pretty false" />
 
