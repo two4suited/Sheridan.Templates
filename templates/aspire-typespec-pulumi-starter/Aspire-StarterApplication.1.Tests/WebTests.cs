@@ -16,7 +16,7 @@ public class WebTests
 #elif (TestFx == "xUnit.net")
     [Fact]
 #endif
-    public async Task GetWebResourceRootReturnsOkStatusCode()
+    public async Task WebFrontendShowsTodosFromApi()
     {
         // Arrange
 #if (TestFx == "MSTest")
@@ -52,14 +52,24 @@ public class WebTests
         var httpClient = app.CreateHttpClient("webfrontend");
         await app.ResourceNotifications.WaitForResourceHealthyAsync("webfrontend", cancellationToken).WaitAsync(DefaultTimeout, cancellationToken);
         var response = await httpClient.GetAsync("/", cancellationToken);
+        // The to-do page gets its items from the API through the generated client. It returns OK even
+        // when that call fails, so look for one of the sample items in TodosService.
+        var todosResponse = await httpClient.GetAsync("/todos", cancellationToken);
+        var todosPage = await todosResponse.Content.ReadAsStringAsync(cancellationToken);
 
         // Assert
 #if (TestFx == "MSTest")
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.OK, todosResponse.StatusCode);
+        Assert.Contains("Edit main.tsp", todosPage);
 #elif (TestFx == "NUnit")
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(todosResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(todosPage, Does.Contain("Edit main.tsp"));
 #elif (TestFx == "xUnit.net")
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, todosResponse.StatusCode);
+        Assert.Contains("Edit main.tsp", todosPage);
 #endif
     }
 }
