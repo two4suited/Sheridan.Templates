@@ -8,14 +8,6 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
-// When deployed, the frontend proves its identity to Microsoft Entra ID with its managed identity instead of a client secret.
-// Container Apps sets AZURE_CLIENT_ID to the client ID of that identity.
-if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetSection("AzureAd:ClientCredentials").Exists())
-{
-    builder.Configuration["AzureAd:ClientCredentials:0:SourceType"] = "SignedAssertionFromManagedIdentity";
-    builder.Configuration["AzureAd:ClientCredentials:0:ManagedIdentityClientId"] = builder.Configuration["AZURE_CLIENT_ID"];
-}
-
 // Sign users in with Microsoft Entra ID and acquire access tokens to call the API service.
 // The AppHost provides the AzureAd section and the API's scopes from the frontend's Entra ID app registration.
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)

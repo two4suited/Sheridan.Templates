@@ -1,5 +1,6 @@
 using Sheridan.Aspire.Pulumi;
 using Sheridan.Aspire.Pulumi.Azure;
+using Sheridan.Aspire.Pulumi.Azure.Base;
 using Sheridan.Aspire.Pulumi.Azure.EntraId;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -22,13 +23,18 @@ var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplic
     .WithHttpHealthCheck("/health")
     .WithReference(apiEntra);
 
+// A managed identity for the web frontend alone. The other apps in the environment can't use it.
+var webIdentity = builder.AddPulumiAzureUserAssignedIdentity("webfrontend-identity")
+    .HideInRunMode();
+
 // Entra ID app registration for the web frontend. It signs users in and calls the API on their behalf.
 // It also reads the signed-in user's profile photo from Microsoft Graph.
-// When deployed it authenticates with a managed identity.
+// When deployed it authenticates with the frontend's managed identity.
 var webEntra = builder.AddPulumiEntraId("webfrontend-entra")
     .WithApiPermissions(apiEntra, "access_as_user")
     .WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("User.Read"))
-    .PublishWithFederatedManagedIdentityCredential(builder.CreateResourceBuilder<IPulumiManagedIdentityResource>(env.Resource));
+    .PublishWithFederatedManagedIdentityCredential(
+        builder.CreateResourceBuilder<IPulumiManagedIdentityResource>(webIdentity.Resource));
 
 var webFrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterApplication.1.Web/Aspire-StarterApplication.1.Web.csproj")
     .WithComputeEnvironment(env)
@@ -36,7 +42,8 @@ var webFrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterAppl
     .WithHttpHealthCheck("/health")
     .WithReference(apiService)
     .WaitFor(apiService)
-    .WithReference(webEntra);
+    .WithReference(webEntra)
+    .WithPulumiIdentityCredential(webIdentity);
 
 // Redirect URIs for the web frontend's sign-in: the deployed frontend's address, and the local one.
 webEntra

@@ -198,9 +198,21 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Contains($"GetSection(\"DownstreamApis:{api}\")", File.ReadAllText(Path.Combine(webDirectory, "Program.cs")), StringComparison.Ordinal);
         Assert.Contains($"\"{api}\": {{", File.ReadAllText(Path.Combine(webDirectory, "appsettings.Development.json")), StringComparison.Ordinal);
 
-        // The frontend passes this to its managed identity credential.
-        Assert.Contains("AZURE_CLIENT_ID", environment);
-        Assert.Contains("\"SignedAssertionFromManagedIdentity\"", File.ReadAllText(Path.Combine(webDirectory, "Program.cs")), StringComparison.Ordinal);
+        // The frontend signs in to Entra ID with a managed identity of its own, which the API doesn't have.
+        var settings = ((YamlSequenceNode)app.Resources["webfrontendApp"]["properties"]["template"]["containers"][0]["env"])
+            .ToDictionary(e => Text(e, "name")!, e => Text(e, "value"));
+        Assert.Equal("SignedAssertionFromManagedIdentity", settings["AzureAd__ClientCredentials__0__SourceType"]);
+        Assert.Equal("${webfrontendIdentity.clientId}", settings["AzureAd__ClientCredentials__0__ManagedIdentityClientId"]);
+        Assert.Contains("${webfrontendIdentity.id}", Identities("webfrontendApp"));
+        Assert.DoesNotContain("${webfrontendIdentity.id}", Identities("apiserviceApp"));
+
+        var credential = Assert.Single(app.Resources.Values,
+            r => Text(r, "type") == "azuread:index/applicationFederatedIdentityCredential:ApplicationFederatedIdentityCredential");
+        Assert.Equal("${webfrontendIdentity.principalId}", Text(credential, "properties", "subject"));
+
+        string[] Identities(string resource) => ((YamlSequenceNode)app.Resources[resource]["properties"]["identity"]["userAssignedIdentities"])
+            .Select(i => i.ToString())
+            .ToArray();
 
         // The scope the frontend asks for starts with the API's Application ID URI.
         Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azuread:index/applicationIdentifierUri:ApplicationIdentifierUri");
