@@ -8,6 +8,8 @@ A merge to `main` reaches users at once. Brian's pull requests, including those 
 scripts/check.sh
 ```
 
+Where the script can't run (cloud sessions that can't reach NuGet search), run it on Brian's Mac, or start the Tests workflow by hand on the branch (`gh workflow run test.yml --ref <branch>`) and wait for it to pass.
+
 Pull requests from anyone else, Dependabot included, run the Tests workflow: don't merge those before it passes. A new workflow that runs on pull requests needs the same `if` on its jobs.
 
 ## Triaging issues

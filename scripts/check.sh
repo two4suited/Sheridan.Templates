@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 command -v aspire >/dev/null || [ -n "${ASPIRE_CLI_PATH:-}" ] || { echo "Install the Aspire CLI first: https://aspire.dev/get-started/install-cli/" >&2; exit 1; }
-docker info >/dev/null 2>&1 || echo "Warning: Docker isn't running, so the tests of the apps with a Redis cache are skipped." >&2
+node -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 2>/dev/null || { echo "Install Node.js 22 or later first." >&2; exit 1; }
+# Without Docker the tests of the apps with a Redis cache are skipped, which must not look like a pass.
+docker info >/dev/null 2>&1 || { echo "Start Docker first." >&2; exit 1; }
 
 # On Linux the apps only trust each other's certificate when its folder is in SSL_CERT_DIR.
 if [ "$(uname)" = "Linux" ]; then
