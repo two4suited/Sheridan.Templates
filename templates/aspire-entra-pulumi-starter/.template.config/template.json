@@ -49,17 +49,6 @@
         "before": "\""
       }]
     },
-    "HostingAzureEntraIdVersion": {
-      "type": "parameter",
-      "datatype": "string",
-      "defaultValue": "17.0.0-preview.1.26567.5",
-      "description": "The version of Aspire.Hosting.Azure.EntraId.",
-      "replaces": "17.0.0-preview.1.26567.5",
-      "onlyIf": [{
-        "after": " Version=\"",
-        "before": "\""
-      }]
-    },
     "Framework": {
       "type": "parameter",
       "description": "The target framework for the project.",

@@ -33,6 +33,12 @@ a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTT
 - `aspire publish` generates the Pulumi program; `aspire deploy` runs `pulumi up`; `aspire destroy` runs `pulumi destroy`.
 - Deploying also requires the AGC preview feature registrations
   (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
+- The subscription also needs these resource providers registered:
+
+  ```bash
+  az provider register --namespace Microsoft.ContainerService
+  az provider register --namespace Microsoft.ServiceNetworking
+  ```
 - Node VM size comes from `Azure:AKS:VmSize` and the ACME server from `Parameters:acme-server` in the AppHost's `appsettings.json`.
   Set `Parameters__acme_email` to a real contact address and `Parameters__hostname` to the app's public DNS name before publishing or deploying.
 - Deploying creates billable Azure resources.
