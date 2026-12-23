@@ -18,6 +18,24 @@ aspire run
 
 The first build installs the npm packages, so it needs access to the npm registry.
 
+## Deploy
+
+```shell
+aspire deploy
+```
+
+Deploying creates billable Azure resources. `aspire publish` writes the Pulumi program without deploying it (it needs no Pulumi CLI or Azure account), and `aspire destroy` removes what was deployed. The sample API allows anonymous calls and keeps its data in memory, so read [Before production](#before-production) first.
+
+### Open the deployed app
+
+`<stack name>` below is the name in `AddPulumiStack(...)` in the AppHost's `AppHost.cs`, and `<environment>` is the one you deployed to, `production` unless you passed `--environment`. This prints the frontend's host name:
+
+```shell
+az containerapp show --name webfrontend --resource-group <stack name>-env-rg-<environment> --query properties.configuration.ingress.fqdn --output tsv
+```
+
+Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
+
 ## Change the region
 
 Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:

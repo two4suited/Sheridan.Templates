@@ -52,9 +52,9 @@ public class TemplatePublishTests(TemplateHive hive)
     public Task Aks_WithRedisCache() => BuildAndPublishAsync(Aks, ["--use-redis-cache"], check: AssertAksSettings);
 
     [Theory]
-    [InlineData("--no-https")]
-    [InlineData("--localhost-tld")]
-    public Task Aks_WithOption(string option) => BuildAndPublishAsync(Aks, [option], check: AssertAksSettings);
+    [InlineData("--no-https", false)]
+    [InlineData("--localhost-tld", true)]
+    public Task Aks_WithOption(string option, bool redirect) => BuildAndPublishAsync(Aks, [option], check: app => AssertAksSettings(app, redirect));
 
     [Fact]
     public Task Entra_WithDefaults() => BuildAndPublishAsync(Entra, check: AssertEntraSettings);
@@ -179,13 +179,18 @@ public class TemplatePublishTests(TemplateHive hive)
         return Task.CompletedTask;
     });
 
-    private static void AssertAksSettings(PublishedApp app)
+    private static void AssertAksSettings(PublishedApp app) => AssertAksSettings(app, expectRedirect: true);
+
+    private static void AssertAksSettings(PublishedApp app, bool expectRedirect)
     {
         var settings = app.Resources
             .Where(r => Text(r.Value, "type") == "kubernetes:core/v1:ConfigMap")
             .Select(r => r.Value["properties"])
             .Single(p => Text(p, "metadata", "name") == "webfrontend-config");
         Assert.Equal("http://apiservice-service:8080", Text(settings, "data", "services__apiservice__http__0"));
+
+        // The frontend redirects plain HTTP to HTTPS, unless the app was created without it.
+        Assert.Equal(expectRedirect ? "443" : null, Text(settings, "data", "HTTPS_PORT"));
 
         // cert-manager only requests a certificate for a listener with a hostname.
         var gateway = app.Resources

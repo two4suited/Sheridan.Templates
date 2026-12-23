@@ -41,6 +41,16 @@ Each user is asked to consent to `access_as_user` and Microsoft Graph's `User.Re
 
 `aspire destroy` can fail with a "does not exist" error on the federated credential. Run it again.
 
+### Open the deployed app
+
+`<stack name>` below is the name in `AddPulumiStack(...)` in the AppHost's `AppHost.cs`, and `<environment>` is the one you deployed to, `production` unless you passed `--environment`. This prints the frontend's host name:
+
+```shell
+az containerapp show --name webfrontend --resource-group <stack name>-env-rg-<environment> --query properties.configuration.ingress.fqdn --output tsv
+```
+
+Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
+
 ## Change the region
 
 Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:

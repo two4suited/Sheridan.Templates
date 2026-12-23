@@ -78,7 +78,14 @@ on a cluster yet.
    aspire deploy
    ```
 
-2. Get the credentials of the cluster with `az aks get-credentials`. The gateway doesn't start while the `web-tls` secret of its HTTPS listener is
+2. Get the credentials of the cluster. `<stack name>` is the name in `AddPulumiStack(...)` in the AppHost's `AppHost.cs`, and `<environment>` is
+   `production` unless you passed `--environment`:
+
+   ```bash
+   az aks get-credentials --resource-group <stack name>-aks-rg-<environment> --name <stack name>-aks-<environment>
+   ```
+
+   The gateway doesn't start while the `web-tls` secret of its HTTPS listener is
    missing, so `aspire deploy` creates a temporary self-signed certificate there. If it warned that it couldn't, create one yourself:
 
    ```bash
@@ -94,6 +101,8 @@ on a cluster yet.
    ```
 
 4. Create a CNAME record for the hostname that points at that address.
+
+Open the app at `https://` followed by the hostname. Requests made over plain HTTP are redirected there, unless the app was created with `--no-https`.
 
 cert-manager then replaces the temporary certificate; `kubectl get certificate web-tls` shows when it is ready. Until then browsers warn about the certificate.
 
