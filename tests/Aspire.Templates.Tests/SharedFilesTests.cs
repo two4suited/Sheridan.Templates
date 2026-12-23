@@ -25,7 +25,8 @@ public class SharedFilesTests
         foreach (var file in Directory.EnumerateFiles(s_shared, "*", SearchOption.AllDirectories))
         {
             var path = Path.GetRelativePath(s_shared, file).Replace('\\', '/');
-            if (path == OwnFiles)
+            // Left by building or browsing the folder, and ignored by Git.
+            if (path == OwnFiles || path.Split('/') is [.., ".DS_Store"] || path.Split('/').Any(part => part is "bin" or "obj"))
             {
                 continue;
             }
@@ -66,7 +67,7 @@ public class SharedFilesTests
 
         problems.AddRange(unused.Select(entry => $"shared/{OwnFiles} lists {entry}, which is not a copy of a shared file."));
         Assert.True(problems.Count == 0,
-            $"Change the file in shared/ and run scripts/sync-shared.sh.{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
+            $"Change the file in shared/ and run scripts/sync-shared.sh. When a template has the newer copy, such as after a Dependabot update, run scripts/sync-shared.sh <template> instead, or the old one comes back.{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
     }
 
     /// <summary>The Aspire version has a test of its own, <c>Template_ReplacesTheAspireVersionInItsProjects</c>.</summary>

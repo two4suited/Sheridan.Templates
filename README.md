@@ -90,7 +90,7 @@ The [Tests workflow](.github/workflows/test.yml) runs them on pull requests from
 
 ## Versions
 
-There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh <template>` with a template it changed, which copies the change to `shared` and the other templates.
+There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh aspire-azure-pulumi-starter`, which has every shared file, to copy the change to `shared` and the other templates. Don't run it without the name, which would bring the old versions back.
 
 ## License
 
