@@ -1,8 +1,11 @@
 name: Tests
 
 # Creates, builds, runs and publishes apps from the templates. Nothing is deployed, so no secrets are needed.
+# The owner's pull requests (which include those of the owner's Claude sessions) skip the jobs: they run
+# scripts/check.sh locally. Pull requests from anyone else, Dependabot included, run here.
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
