@@ -18,6 +18,16 @@ aspire run
 
 The first build installs the npm packages, so it needs access to the npm registry.
 
+## Change the region
+
+Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
+
+```csharp
+builder.AddPulumiStack("<your stack name>").WithConfig("location", "westeurope");
+```
+
+Keep the stack name that's already there. Changing the region of a deployed app replaces its resources.
+
 ## Projects
 
 | Project | Contents |

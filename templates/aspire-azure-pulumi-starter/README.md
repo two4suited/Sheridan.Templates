@@ -27,3 +27,13 @@ aspire deploy
 Deploying creates billable Azure resources. `aspire publish` writes the Pulumi program without deploying it (it needs no Pulumi CLI or Azure account), and `aspire destroy` removes what was deployed.
 
 The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, the Container Apps environment, the two services and, if you chose it, Azure Managed Redis.
+
+## Change the region
+
+Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
+
+```csharp
+builder.AddPulumiStack("<your stack name>").WithConfig("location", "westeurope");
+```
+
+Keep the stack name that's already there. Changing the region of a deployed app replaces its resources.

@@ -30,6 +30,18 @@ Pulumi creates two app registrations with the rest of the infrastructure:
 
 Each user is asked to consent to `access_as_user` and Microsoft Graph's `User.Read` the first time they sign in, unless an administrator grants consent for the whole tenant on the frontend's registration. If your tenant doesn't allow users to consent, an administrator has to do that.
 
+`aspire destroy` can fail with a "does not exist" error on the federated credential. Run it again.
+
+## Change the region
+
+Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
+
+```csharp
+builder.AddPulumiStack("<your stack name>").WithConfig("location", "westeurope");
+```
+
+Keep the stack name that's already there. Changing the region of a deployed app replaces its resources.
+
 ## Sign in locally
 
 Local runs use the app registrations that a deployment created, so deploy once first, preferably to an environment for development: `aspire deploy --environment dev`. The IDs are the Pulumi stack outputs `apiserviceEntraTenantId`, `apiserviceEntraClientId` and `webfrontendEntraClientId` (`pulumi stack output --stack <stack name>`; `pulumi stack ls --all` lists the stacks); you also find them under **App registrations** in the [Microsoft Entra admin center](https://entra.microsoft.com).
