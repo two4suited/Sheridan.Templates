@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,10 +15,18 @@ builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration);
 
+// Callers need a token for a signed-in user with the scope that the AppHost declares on the API's app registration.
+// The README shows how to require another scope on an endpoint.
+var accessAsUser = new AuthorizationPolicyBuilder()
+    .RequireAuthenticatedUser()
+    .RequireScope("access_as_user")
+    .Build();
+
 builder.Services.AddAuthorization(options =>
 {
-    // By default, all incoming requests will be authorized according to the default policy.
-    options.FallbackPolicy = options.DefaultPolicy;
+    // Endpoints require this policy, also the ones that don't ask for authorization.
+    options.DefaultPolicy = accessAsUser;
+    options.FallbackPolicy = accessAsUser;
 });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
