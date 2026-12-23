@@ -48,13 +48,27 @@ a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTT
   Registering takes a while. `az feature show` with the same `--namespace` and `--name` says when a feature is `Registered`;
   then run the `Microsoft.ContainerService` line again.
 - Node VM size comes from `Azure:AKS:VmSize` and the ACME server from `Parameters:acme-server` in the AppHost's `appsettings.json`.
+  If your subscription has no quota for the default size, `Standard_D2as_v5`, set another one, for example `Standard_D2as_v4`.
   Set `Parameters__acme_email` to a real contact address and `Parameters__hostname` to the app's public DNS name before publishing or deploying.
 - Deploying creates billable Azure resources.
+- `aspire destroy` can fail with `timed out waiting for the condition` while Azure is still deleting Application Gateway for Containers. Wait for that to finish and run it again.
+
+## Change the region
+
+Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
+
+```csharp
+builder.AddPulumiStack("<your stack name>").WithConfig("location", "westeurope");
+```
+
+Keep the stack name that's already there. It applies to every environment you deploy, and changing the region of a deployed app replaces its resources. Pick a region that has Application Gateway for Containers.
 
 ## DNS and TLS
 
 The gateway only answers for the `hostname` parameter, and Let's Encrypt only issues a certificate once that name resolves to the gateway.
-The template's authors followed these steps on a real cluster on 2026-12-23 and got a trusted Let's Encrypt certificate:
+The template's authors got a trusted Let's Encrypt certificate on a real cluster on 2026-12-23 by following these steps with version 3.7.0 of the
+packages, where they created the temporary certificate of step 2 by hand. Newer versions create it during the deployment, which hasn't been tried
+on a cluster yet.
 
 1. Deploy with the hostname you want to use, in a DNS zone you control. Use a subdomain, because the root of a zone can't have the CNAME record of step 4:
 
@@ -64,8 +78,8 @@ The template's authors followed these steps on a real cluster on 2026-12-23 and 
    aspire deploy
    ```
 
-2. Get the credentials of the cluster with `az aks get-credentials`, and create a temporary self-signed certificate. The gateway doesn't
-   start while the `web-tls` secret of its HTTPS listener is missing, and cert-manager can't get a certificate before the gateway has started:
+2. Get the credentials of the cluster with `az aks get-credentials`. The gateway doesn't start while the `web-tls` secret of its HTTPS listener is
+   missing, so `aspire deploy` creates a temporary self-signed certificate there. If it warned that it couldn't, create one yourself:
 
    ```bash
    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout key.pem -out cert.pem -subj "/CN=bootstrap.invalid"
