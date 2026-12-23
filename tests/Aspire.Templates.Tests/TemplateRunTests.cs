@@ -62,6 +62,8 @@ public class TemplateRunTests(TemplateHive hive)
         {
             ["MSBUILDDISABLENODEREUSE"] = "0",
             ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "1",
+            // Its own servers, so that the shutdown below leaves those of other builds alone.
+            ["MSBUILDNODEHANDSHAKESALT"] = Guid.NewGuid().ToString("N"),
         };
 
         async Task BuildAsync(params string[] args)
@@ -78,7 +80,7 @@ public class TemplateRunTests(TemplateHive hive)
         }
         finally
         {
-            await AspireCli.RunDotnetAsync(workDirectory, ["build-server", "shutdown"], s_commandTimeout, CancellationToken.None);
+            await AspireCli.RunDotnetAsync(workDirectory, ["build-server", "shutdown", "--msbuild"], s_commandTimeout, CancellationToken.None, serverOn);
             await Templates.TryDeleteDirectoryAsync(workDirectory, output);
         }
     }
