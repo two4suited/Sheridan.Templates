@@ -22,7 +22,7 @@ aspire run
 ```
 
 The generated `aspire.config.json` registers an `integrationSources` entry with the
-`Sheridan.Aspire.Pulumi.*` pattern so `aspire add` offers those packages.
+`Sheridan.Aspire.Pulumi` and `Sheridan.Aspire.Pulumi.*` patterns so `aspire add` offers those packages.
 
 ## Deployment model
 

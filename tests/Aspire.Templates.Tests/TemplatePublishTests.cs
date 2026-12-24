@@ -85,6 +85,10 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("my-app")]
     [InlineData("1App")]
     [InlineData("my-app_x&y")]
+    // The frontend's namespace is then Web.Web.
+    [InlineData("Web")]
+    // Also the name of the root component.
+    [InlineData("App")]
     public Task Azure_WithName(string name) => BuildAndPublishAsync(Azure, name: name);
 
     [Fact]
@@ -160,6 +164,8 @@ public class TemplatePublishTests(TemplateHive hive)
     [Theory]
     [InlineData("My.App")]
     [InlineData("1App")]
+    // The template has its own _Imports.razor.
+    [InlineData("Web")]
     public Task Entra_WithName(string name) => BuildAndPublishAsync(Entra, name: name, check: AssertEntraSettings);
 
     [Fact]
@@ -181,6 +187,13 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--no-https")]
     [InlineData("--localhost-tld")]
     public Task TypeSpec_WithOption(string option) => BuildAndPublishAsync(TypeSpec, [option]);
+
+    // The frontend's namespaces are then Web.Web, or Client.Web beside the client in Client.Client.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    public Task TypeSpec_WithName(string name) => BuildAndPublishAsync(TypeSpec, name: name);
 
     [Theory]
     [InlineData("minimal")]

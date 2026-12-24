@@ -46,7 +46,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 "integrationSources": {
   "sheridan": {
     "source": "https://api.nuget.org/v3/index.json",
-    "patterns": ["Sheridan.Aspire.Pulumi.*"]
+    "patterns": ["Sheridan.Aspire.Pulumi", "Sheridan.Aspire.Pulumi.*"]
   }
 }
 ```
