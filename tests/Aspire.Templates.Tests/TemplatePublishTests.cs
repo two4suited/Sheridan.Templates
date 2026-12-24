@@ -55,6 +55,10 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal("${envIdentity.principalId}", Text(administrator, "properties", "objectId"));
     });
 
+    /// <summary>Also the name of the database's entity.</summary>
+    [Fact]
+    public Task Postgres_WithEntityName() => BuildAndPublishAsync(Postgres, name: "Forecast");
+
     [Fact]
     public Task Postgres_WithRedisCache() => BuildAndPublishAsync(Postgres, ["--use-redis-cache"], check: app =>
         Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:RedisEnterprise"));
@@ -89,6 +93,8 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("Web")]
     // Also the name of the root component.
     [InlineData("App")]
+    // The imports of the frontend must not take System or Microsoft for part of the app's name.
+    [InlineData("Contoso.Microsoft.System")]
     public Task Azure_WithName(string name) => BuildAndPublishAsync(Azure, name: name);
 
     [Fact]

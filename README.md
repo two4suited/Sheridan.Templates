@@ -22,6 +22,8 @@ cd MyApp
 aspire run
 ```
 
+With the TypeSpec template, don't name the app `TodoItem`, after the model in its spec: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
+
 `aspire new` has no command-line arguments for these options, and doesn't offer all of them. To set them on the command line, install the template and create the app with `dotnet new`, from the folder that contains the clone:
 
 ```shell
