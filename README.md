@@ -22,8 +22,6 @@ cd MyApp
 aspire run
 ```
 
-With the TypeSpec template, don't name the app `TodoItem`, after the model in its spec: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
-
 `aspire new` has no command-line arguments for these options, and doesn't offer all of them. To set them on the command line, install the template and create the app with `dotnet new`, from the folder that contains the clone:
 
 ```shell
@@ -39,6 +37,8 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | `--api-style` | `minimal`, `controllers` | TypeSpec |
 | `--no-https` | off | Empty, Azure, AKS, PostgreSQL, TypeSpec |
 | `--localhost-tld` | off | All |
+
+With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
 
 ## Templates
 
