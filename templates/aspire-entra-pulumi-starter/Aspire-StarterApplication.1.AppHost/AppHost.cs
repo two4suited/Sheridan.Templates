@@ -51,6 +51,11 @@ var webFrontend = builder.AddDotnetProject("webfrontend", "../Aspire-StarterAppl
 webEntra
     .WithRedirectUris(webFrontend.GetEndpoint("https"), "/signin-oidc", "/signout-callback-oidc")
     .WithRedirectUris("https://localhost:7000/signin-oidc", "https://localhost:7000/signout-callback-oidc");
+#if (LocalhostTld)
+
+// Local runs also serve the frontend at its .dev.localhost address, so sign-in has to work from there too.
+webEntra.WithRedirectUris("https://webfrontend-LocalhostTldHostNamePrefix.dev.localhost:7000/signin-oidc", "https://webfrontend-LocalhostTldHostNamePrefix.dev.localhost:7000/signout-callback-oidc");
+#endif
 
 if (builder.ExecutionContext.IsRunMode)
 {

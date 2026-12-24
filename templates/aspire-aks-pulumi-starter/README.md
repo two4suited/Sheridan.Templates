@@ -53,6 +53,29 @@ a gateway routing `/` to the frontend, and cert-manager with a Let's Encrypt HTT
 - Deploying creates billable Azure resources.
 - `aspire destroy` can fail with `timed out waiting for the condition` while Azure is still deleting Application Gateway for Containers. Wait for that to finish and run it again.
 
+## Logs and telemetry
+
+The deployed app keeps no logs or telemetry. There is no Log Analytics workspace, no Aspire dashboard, and traces and
+metrics aren't exported. Read the logs of the running containers with `kubectl`, after
+`az aks get-credentials` (step 2 of [DNS and TLS](#dns-and-tls)):
+
+```bash
+kubectl logs deployment/webfrontend-deployment
+kubectl logs deployment/apiservice-deployment
+```
+
+To keep them, add monitoring of your own, such as Azure Monitor: send OpenTelemetry to it from the `ServiceDefaults`
+project (the commented lines in `Extensions.cs`).
+
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
+
+This app also needs the variables `Parameters__acme_email` and `Parameters__hostname` (see [DNS and TLS](#dns-and-tls)).
+
 ## Change the region
 
 Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:

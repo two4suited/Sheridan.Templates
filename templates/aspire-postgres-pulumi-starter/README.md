@@ -72,6 +72,13 @@ Open it with `https://`. The Container Apps environment also has an Aspire dashb
 - The API identity is a server administrator. Give the app a database role with fewer rights if it should not change the schema.
 - Running migrations at startup is simple. With many replicas or slow migrations, apply them as a separate step.
 
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
+
 ## Change the region
 
 Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
