@@ -82,7 +82,7 @@ on a cluster yet.
    `production` unless you passed `--environment`:
 
    ```bash
-   az aks get-credentials --resource-group <stack name>-aks-rg-<environment> --name <stack name>-aks-<environment>
+   az aks get-credentials --resource-group <stack name>-shared-<environment> --name <stack name>-aks-<environment>
    ```
 
    Long names are shortened; the stack outputs `aksResourceGroup` and `aksName` hold the ones in use.

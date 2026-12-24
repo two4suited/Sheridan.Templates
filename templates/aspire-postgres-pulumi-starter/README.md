@@ -59,7 +59,7 @@ A deploy can leave the previous version of the API running next to the new one f
 `<stack name>` below is the name in `AddPulumiStack(...)` in the AppHost's `AppHost.cs`, and `<environment>` is the one you deployed to, `production` unless you passed `--environment`. This prints the frontend's host name:
 
 ```shell
-az containerapp show --name webfrontend --resource-group <stack name>-env-rg-<environment> --query properties.configuration.ingress.fqdn --output tsv
+az containerapp show --name webfrontend --resource-group <stack name>-shared-<environment> --query properties.configuration.ingress.fqdn --output tsv
 ```
 
 Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
