@@ -20,6 +20,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string TypeSpec = "aspire-typespec-pulumi-starter";
     private const string Empty = "aspire-pulumi-empty";
     private const string Postgres = "aspire-postgres-pulumi-starter";
+    private const string ServiceBus = "aspire-servicebus-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -65,6 +66,42 @@ public class TemplatePublishTests(TemplateHive hive)
     {
         Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         await DotnetTestWorks(Postgres, "xUnit.net", "v3");
+    }
+
+    [Fact]
+    public Task ServiceBus_WithDefaults() => BuildAndPublishAsync(ServiceBus, check: app =>
+    {
+        var namespaceName = Assert.Single(app.Resources, r => Text(r.Value, "type") == "azure-native:servicebus:Namespace").Key;
+        Assert.Equal(
+            ["orders", "processed-orders"],
+            app.Resources.Values.Where(r => Text(r, "type") == "azure-native:servicebus:Queue").Select(r => Text(r, "properties", "queueName")).Order(StringComparer.Ordinal));
+        foreach (var resource in new[] { "apiserviceApp", "workerApp", "webfrontendApp" })
+        {
+            Assert.Equal("azure-native:app:ContainerApp", Text(app.Resources[resource], "type"));
+        }
+
+        // The apps sign in with the environment's identity, which owns the namespace's data.
+        var role = Assert.Single(app.Resources.Values,
+            r => Text(r, "type") == "azure-native:authorization:RoleAssignment" && Text(r, "properties", "scope") == $"${{{namespaceName}.id}}");
+        Assert.Equal("${envIdentity.principalId}", Text(role, "properties", "principalId"));
+        Assert.EndsWith("/090c5cfd-751d-490a-894a-3ce6f1109419", Text(role, "properties", "roleDefinitionId"), StringComparison.Ordinal);
+
+        // The worker scales on the length of the queue, down to no replicas.
+        var scale = app.Resources["workerApp"]["properties"]["template"]["scale"];
+        Assert.Equal("0", Text(scale, "minReplicas"));
+        var rule = Assert.Single((YamlSequenceNode)scale["rules"])["custom"];
+        Assert.Equal("azure-servicebus", Text(rule, "type"));
+        Assert.Equal("orders", Text(rule, "metadata", "queueName"));
+        Assert.Equal($"${{{namespaceName}.name}}", Text(rule, "metadata", "namespace"));
+        Assert.Equal("${envIdentity.id}", Text(rule, "identity"));
+    });
+
+    /// <summary><c>dotnet test</c> in the app sends an order through the Service Bus emulator, which runs in containers.</summary>
+    [Fact]
+    public async Task ServiceBus_GeneratedTestSendsAnOrderThroughTheWorker()
+    {
+        Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
+        await DotnetTestWorks(ServiceBus, "xUnit.net", "v3");
     }
 
     [Fact]

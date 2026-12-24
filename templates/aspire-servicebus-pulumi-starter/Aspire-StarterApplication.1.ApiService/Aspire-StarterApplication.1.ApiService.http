@@ -1,0 +1,18 @@
+@ApiService_HostAddress = http://localhost:5301
+
+GET {{ApiService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{ApiService_HostAddress}}/orders
+Content-Type: application/json
+
+{ "item": "Coffee" }
+
+###
+
+GET {{ApiService_HostAddress}}/orders
+Accept: application/json
+
+###

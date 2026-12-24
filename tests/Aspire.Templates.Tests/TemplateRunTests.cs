@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Aspire.Templates.Tests;
@@ -34,8 +36,8 @@ public class TemplateRunTests(TemplateHive hive)
     [MemberData(nameof(AllTemplates))]
     public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
     {
-        // The database of this template is a container in local runs.
-        if (template == "aspire-postgres-pulumi-starter")
+        // The database or Service Bus emulator of these templates is a container in local runs.
+        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter")
         {
             Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         }
@@ -207,9 +209,34 @@ public class TemplateRunTests(TemplateHive hive)
 
         Assert.Contains("Hello, world!", await client.GetStringAsync("/", cancellationToken), StringComparison.Ordinal);
 
+        if (template == "aspire-servicebus-pulumi-starter")
+        {
+            await AssertOrderIsProcessedAsync(client, resources, cancellationToken);
+        }
+
         // The data page shows what the API returned, or an error.
         var (path, expected) = template == "aspire-typespec-pulumi-starter" ? ("/todos", "Edit main.tsp") : ("/weather", "<td>");
         Assert.Contains(expected, await client.GetStringAsync(path, cancellationToken), StringComparison.Ordinal);
+    }
+
+    /// <summary>Sends an order to the API, and waits for the frontend to show that the worker has handled it.</summary>
+    private static async Task AssertOrderIsProcessedAsync(HttpClient client, IReadOnlyList<ResourceStatus> resources, CancellationToken cancellationToken)
+    {
+        var api = resources.Single(r => r.Name == "apiservice");
+        Assert.True(api.HttpsUrl is not null, "The API has no HTTPS address.");
+
+        var item = Guid.NewGuid().ToString();
+        using var accepted = await client.PostAsJsonAsync(new Uri(new Uri(api.HttpsUrl), "/orders"), new { item }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+
+        var processed = new Regex($@"<td>{item}</td>\s*<td>Processed</td>");
+        var stopwatch = Stopwatch.StartNew();
+        string page;
+        while (!processed.IsMatch(page = await client.GetStringAsync("/orders", cancellationToken)))
+        {
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromMinutes(1), $"The order was not processed:{Environment.NewLine}{page}");
+            await Task.Delay(s_pollInterval, cancellationToken);
+        }
     }
 
     private static string ResolveAppHost(string projectDirectory)
