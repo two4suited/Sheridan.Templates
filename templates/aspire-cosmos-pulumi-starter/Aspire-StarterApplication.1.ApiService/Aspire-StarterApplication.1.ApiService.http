@@ -1,0 +1,13 @@
+@ApiService_HostAddress = http://localhost:5301
+
+GET {{ApiService_HostAddress}}/todos
+Accept: application/json
+
+###
+
+POST {{ApiService_HostAddress}}/todos
+Content-Type: application/json
+
+{ "title": "Write a to-do" }
+
+###

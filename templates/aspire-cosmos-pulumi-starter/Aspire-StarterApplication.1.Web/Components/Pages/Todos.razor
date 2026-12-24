@@ -1,0 +1,47 @@
+@page "/todos"
+@attribute [StreamRendering(true)]
+@attribute [OutputCache(Duration = 5)]
+
+@inject TodoApiClient TodoApi
+
+<PageTitle>To-dos</PageTitle>
+
+<h1>To-dos</h1>
+
+<p>This component demonstrates showing data loaded from a backend API service, which stores it in Azure Cosmos DB.</p>
+
+@if (todos == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Done</th>
+                <th>Created (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var todo in todos)
+            {
+                <tr>
+                    <td>@todo.Title</td>
+                    <td>@(todo.IsDone ? "Yes" : "No")</td>
+                    <td>@todo.CreatedAt.UtcDateTime.ToString("g")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private TodoItem[]? todos;
+
+    protected override async Task OnInitializedAsync()
+    {
+        todos = await TodoApi.GetTodosAsync();
+    }
+}

@@ -18,16 +18,19 @@ aspire-entra-pulumi-starter/.template.config/localize/templatestrings.en.json
 aspire-pulumi-empty/.template.config/localize/templatestrings.en.json
 aspire-typespec-entra-pulumi-starter/.template.config/localize/templatestrings.en.json
 aspire-typespec-pulumi-starter/.template.config/localize/templatestrings.en.json
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
 aspire-postgres-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
 aspire-postgres-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
 aspire-postgres-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
@@ -42,6 +45,7 @@ aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.AppHost/Propert
 aspire-aks-pulumi-starter/Aspire-StarterApplication.1.AppHost/appsettings.json
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.ServiceDefaults/Extensions.cs
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.ServiceDefaults/Extensions.cs
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
 aspire-postgres-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
@@ -52,6 +56,7 @@ aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Aspire-StarterApp
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/MainLayout.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/MainLayout.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor.css
@@ -64,6 +69,7 @@ aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
+aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-aks-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
