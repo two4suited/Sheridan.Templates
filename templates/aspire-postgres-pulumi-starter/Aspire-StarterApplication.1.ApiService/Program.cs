@@ -47,7 +47,7 @@ app.MapGet("/weatherforecast", async (AppDbContext db, CancellationToken cancell
 // The API is only reachable from inside the app. Require authentication before you expose it.
 app.MapPost("/weatherforecast", async (WeatherForecast forecast, AppDbContext db, CancellationToken cancellationToken) =>
 {
-    db.Forecasts.Add(new Forecast { Date = forecast.Date, TemperatureC = forecast.TemperatureC, Summary = forecast.Summary });
+    db.Forecasts.Add(new global::Aspire_StarterApplication._1.ApiService.Data.Forecast { Date = forecast.Date, TemperatureC = forecast.TemperatureC, Summary = forecast.Summary });
     await db.SaveChangesAsync(cancellationToken);
     return TypedResults.Created("/weatherforecast", forecast);
 })

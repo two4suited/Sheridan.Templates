@@ -38,6 +38,8 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | `--no-https` | off | Empty, Azure, AKS, PostgreSQL, TypeSpec |
 | `--localhost-tld` | off | All |
 
+With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
+
 ## Templates
 
 All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com/two4suited/Sheridan.Aspire.Pulumi) instead of Bicep. They target net11.0 (required by those packages) and need the Pulumi CLI to deploy. Each one's `aspire.config.json` registers a custom integration source so `aspire add` offers the packages:
