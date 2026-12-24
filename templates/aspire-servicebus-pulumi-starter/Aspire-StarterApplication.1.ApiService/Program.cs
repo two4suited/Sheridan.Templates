@@ -48,14 +48,14 @@ app.MapGet("/weatherforecast", () =>
 .WithName("GetWeatherForecast");
 
 // The API is only reachable from inside the app. Require authentication before you expose it.
-app.MapPost("/orders", async Task<Results<Accepted<Order>, ValidationProblem>> (NewOrder request, OrderStore store, ServiceBusSender sender, CancellationToken cancellationToken) =>
+app.MapPost("/orders", async Task<Results<Accepted<CustomerOrder>, ValidationProblem>> (NewOrder request, OrderStore store, ServiceBusSender sender, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Item) || request.Item.Length > 100)
     {
         return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["item"] = ["Name an item, in at most 100 characters."] });
     }
 
-    var order = new Order(Guid.NewGuid(), request.Item.Trim(), "Queued", null);
+    var order = new CustomerOrder(Guid.NewGuid(), request.Item.Trim(), "Queued", null);
     store.Add(order);
     try
     {

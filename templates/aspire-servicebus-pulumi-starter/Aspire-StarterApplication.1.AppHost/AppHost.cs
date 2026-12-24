@@ -44,7 +44,7 @@ builder.AddDotnetProject("worker", "../Aspire-StarterApplication.1.Worker/Aspire
     {
         ["queueName"] = orders.Resource.QueueName,
         // The name Azure gives the namespace, which Pulumi fills in when it deploys.
-        ["namespace"] = $"${{{messaging.Resource.Name}.name}}",
+        ["namespace"] = $"${{{messaging.Resource.Id}.name}}",
         ["messageCount"] = "5",
     }, useEnvironmentIdentity: true);
 

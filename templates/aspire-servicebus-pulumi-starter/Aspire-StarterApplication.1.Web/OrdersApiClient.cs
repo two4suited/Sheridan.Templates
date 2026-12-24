@@ -2,8 +2,8 @@ namespace Aspire_StarterApplication._1.Web;
 
 public class OrdersApiClient(HttpClient httpClient)
 {
-    public async Task<Order[]> GetOrdersAsync(CancellationToken cancellationToken = default) =>
-        await httpClient.GetFromJsonAsync<Order[]>("/orders", cancellationToken) ?? [];
+    public async Task<CustomerOrder[]> GetOrdersAsync(CancellationToken cancellationToken = default) =>
+        await httpClient.GetFromJsonAsync<CustomerOrder[]>("/orders", cancellationToken) ?? [];
 
     public async Task AddOrderAsync(string item, CancellationToken cancellationToken = default)
     {
@@ -12,4 +12,4 @@ public class OrdersApiClient(HttpClient httpClient)
     }
 }
 
-public record Order(Guid Id, string Item, string Status, DateTimeOffset? ProcessedAt);
+public record CustomerOrder(Guid Id, string Item, string Status, DateTimeOffset? ProcessedAt);

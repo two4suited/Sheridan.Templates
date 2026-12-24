@@ -4,7 +4,7 @@ namespace Aspire_StarterApplication._1.ApiService;
 
 public record NewOrder(string? Item);
 
-public record Order(Guid Id, string Item, string Status, DateTimeOffset? ProcessedAt);
+public record CustomerOrder(Guid Id, string Item, string Status, DateTimeOffset? ProcessedAt);
 
 /// <summary>What goes on the "orders" queue. The worker has the same record.</summary>
 public record OrderMessage(Guid Id, string Item);
@@ -21,9 +21,9 @@ public class OrderStore
     private const int Capacity = 20;
 
     private readonly Lock _lock = new();
-    private readonly List<Order> _orders = [];
+    private readonly List<CustomerOrder> _orders = [];
 
-    public void Add(Order order)
+    public void Add(CustomerOrder order)
     {
         lock (_lock)
         {
@@ -48,20 +48,21 @@ public class OrderStore
         lock (_lock)
         {
             var index = _orders.FindIndex(o => o.Id == processed.Id);
-            var order = new Order(processed.Id, processed.Item, "Processed", processed.ProcessedAt);
+            var order = new CustomerOrder(processed.Id, processed.Item, "Processed", processed.ProcessedAt);
             if (index >= 0)
             {
                 _orders[index] = order;
             }
-            else
+            else if (_orders.Count < Capacity)
             {
-                // Sent before the API restarted.
-                Add(order);
+                // Sent before the API restarted. It goes last, so that it never pushes out a newer order. An order that
+                // has already dropped off a full list stays off it.
+                _orders.Add(order);
             }
         }
     }
 
-    public Order[] Newest()
+    public CustomerOrder[] Newest()
     {
         lock (_lock)
         {

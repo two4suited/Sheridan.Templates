@@ -95,6 +95,13 @@ public class WebTests
         // Act: the API queues the order, and reports it as processed once the worker has answered.
         var item = Guid.NewGuid().ToString();
         var accepted = await httpClient.PostAsJsonAsync("/orders", new { item }, cancellationToken);
+#if (TestFx == "MSTest")
+        Assert.AreEqual(HttpStatusCode.Accepted, accepted.StatusCode);
+#elif (TestFx == "NUnit")
+        Assert.That(accepted.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+#elif (TestFx == "xUnit.net")
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+#endif
         var status = "";
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         while (status != "Processed" && stopwatch.Elapsed < TimeSpan.FromMinutes(1))
@@ -106,13 +113,10 @@ public class WebTests
 
         // Assert
 #if (TestFx == "MSTest")
-        Assert.AreEqual(HttpStatusCode.Accepted, accepted.StatusCode);
         Assert.AreEqual("Processed", status);
 #elif (TestFx == "NUnit")
-        Assert.That(accepted.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
         Assert.That(status, Is.EqualTo("Processed"));
 #elif (TestFx == "xUnit.net")
-        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
         Assert.Equal("Processed", status);
 #endif
     }

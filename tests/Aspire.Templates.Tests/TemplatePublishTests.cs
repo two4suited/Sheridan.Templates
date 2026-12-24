@@ -104,6 +104,12 @@ public class TemplatePublishTests(TemplateHive hive)
         await DotnetTestWorks(ServiceBus, "xUnit.net", "v3");
     }
 
+    // The frontend's namespace is then Web.Web, or App is also the name of the root component.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("App")]
+    public Task ServiceBus_WithName(string name) => BuildAndPublishAsync(ServiceBus, name: name);
+
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
 

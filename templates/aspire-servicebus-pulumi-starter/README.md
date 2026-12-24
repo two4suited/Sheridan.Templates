@@ -37,6 +37,14 @@ The API keeps the last 20 orders in memory. They are gone when it restarts.
 aspire deploy
 ```
 
+The Service Bus namespace's name has to be unique in all of Azure (so does the Redis cache's). Before your first deploy, add something of your own to the stack in `AppHost.cs`, and keep the stack name that's already there:
+
+```csharp
+builder.AddPulumiStack("<your stack name>").WithUniqueNames("<something of yours>");
+```
+
+Adding or changing it after a deploy replaces those resources.
+
 Deploying creates billable Azure resources. `aspire publish` writes the Pulumi program without deploying it (it needs no Pulumi CLI or Azure account), and `aspire destroy` removes what was deployed.
 
 The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, the Container Apps environment, the Service Bus namespace (Standard) and its two queues, the three services and, if you chose it, Azure Managed Redis.
@@ -64,8 +72,15 @@ Open it with `https://`. The Container Apps environment also has an Aspire dashb
 - Neither the frontend nor the API has authentication, so anyone who can reach the frontend can send orders.
 - Store orders in a database, not in the API's memory.
 - Nothing watches the dead-letter queues.
-- The apps share one identity that owns the namespace. Give each app only the roles it needs, such as *Data Sender* or *Data Receiver*; the scale rule needs *Data Owner*.
+- The apps share one identity that owns the namespace. To give each app only the roles it needs, such as *Data Sender* or *Data Receiver*, give the apps identities of their own first: roles on a shared identity apply to every app that uses it. The scale rule needs *Data Owner*.
 - The namespace accepts connections from any network.
+
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
 
 ## Change the region
 

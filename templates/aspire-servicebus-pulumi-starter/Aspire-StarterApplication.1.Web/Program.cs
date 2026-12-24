@@ -1,5 +1,6 @@
 using Aspire_StarterApplication._1.Web;
 using Aspire_StarterApplication._1.Web.Components;
+using Microsoft.Extensions.Http.Resilience;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,11 +33,12 @@ builder.Services.AddHttpClient<WeatherApiClient>(client => client.BaseAddress = 
 
 // The orders page sends and lists orders through the same API.
 #if (HasHttpsProfile)
-builder.Services.AddHttpClient<OrdersApiClient>(client => client.BaseAddress = new("https+http://apiservice"));
+builder.Services.AddHttpClient<OrdersApiClient>(client => client.BaseAddress = new("https+http://apiservice"))
+    .DoNotRetryUnsafeMethods();
 #else
-builder.Services.AddHttpClient<OrdersApiClient>(client => client.BaseAddress = new("http://apiservice"));
+builder.Services.AddHttpClient<OrdersApiClient>(client => client.BaseAddress = new("http://apiservice"))
+    .DoNotRetryUnsafeMethods();
 #endif
-
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -58,9 +60,23 @@ app.UseOutputCache();
 
 app.MapStaticAssets();
 
-app.MapRazorComponents<App>()
+app.MapRazorComponents<global::Aspire_StarterApplication._1.Web.Components.App>()
     .AddInteractiveServerRenderMode();
 
 app.MapDefaultEndpoints();
 
 app.Run();
+
+static class OrdersHttpClient
+{
+    // Sending an order is not safe to repeat: a retry after a lost answer would create a second order. This replaces the
+    // resilience handler of the service defaults, for this client only.
+    public static IHttpClientBuilder DoNotRetryUnsafeMethods(this IHttpClientBuilder builder)
+    {
+#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers is for evaluation only.
+        builder.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+        builder.AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+        return builder;
+    }
+}
