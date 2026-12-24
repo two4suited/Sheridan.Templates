@@ -2,6 +2,8 @@
   "author": "Brian Sheridan",
   "symbols/Framework/description": "The target framework for the project.",
   "symbols/Framework/choices/net11.0/description": "Target net11.0",
+  "symbols/UseApiManagement/displayName": "_Publish the API through Azure API Management",
+  "symbols/UseApiManagement/description": "Add an Azure API Management service (Consumption) in front of the API when deploying, with its operations imported from the OpenAPI document of the TypeSpec files. Local runs don't change.",
   "symbols/TestFx/displayName": "Create a _test project",
   "symbols/TestFx/description": "Configures whether to create a project for integration tests using the AppHost project.",
   "symbols/TestFx/choices/None/description": "Do not create a test project.",

@@ -16,6 +16,9 @@
     "ApiStyle": {
       "displayName": "API style"
     },
+    "UseApiManagement": {
+      "displayName": "Publish the API through Azure API Management"
+    },
     "TestFx": {
       "displayName": "Test framework"
     },
