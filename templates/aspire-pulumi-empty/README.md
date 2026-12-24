@@ -54,7 +54,7 @@ Deploying creates billable Azure resources. `aspire publish` writes the Pulumi p
 A project with external HTTP endpoints gets a public address. This prints its host name, where `<stack name>` is the name in `AddPulumiStack(...)`, `<environment>` is `production` unless you passed `--environment`, and `<name>` is the first argument of `AddDotnetProject`:
 
 ```shell
-az containerapp show --name <name> --resource-group <stack name>-env-rg-<environment> --query properties.configuration.ingress.fqdn --output tsv
+az containerapp show --name <name> --resource-group <stack name>-shared-<environment> --query properties.configuration.ingress.fqdn --output tsv
 ```
 
 The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).

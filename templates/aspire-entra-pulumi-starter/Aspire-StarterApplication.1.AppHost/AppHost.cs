@@ -9,7 +9,10 @@ var builder = DistributedApplication.CreateBuilder(args);
 // `aspire publish` generates the Pulumi program; `aspire deploy` runs `pulumi up`.
 builder.AddPulumiStack("PulumiStackName");
 
-var env = builder.AddPulumiAzureContainerAppEnvironment("env");
+// The resource group everything below is created in. Every AddPulumiX for an Azure resource takes it.
+var group = builder.AddPulumiAzureResourceGroup("shared");
+
+var env = builder.AddPulumiAzureContainerAppEnvironment("env", group);
 
 // Entra ID app registration for the API. It exposes the "access_as_user" delegated scope.
 // Pulumi creates the registrations when the stack is deployed. Local runs create nothing: the services use the placeholder
@@ -24,7 +27,7 @@ var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplic
     .WithReference(apiEntra);
 
 // A managed identity for the web frontend alone. The other apps in the environment can't use it.
-var webIdentity = builder.AddPulumiAzureUserAssignedIdentity("webfrontend-identity")
+var webIdentity = builder.AddPulumiAzureUserAssignedIdentity("webfrontend-identity", group)
     .HideInRunMode();
 
 // Entra ID app registration for the web frontend. It signs users in and calls the API on their behalf.
