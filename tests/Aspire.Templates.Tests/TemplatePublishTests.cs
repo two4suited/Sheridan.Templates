@@ -85,6 +85,8 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("my-app")]
     [InlineData("1App")]
     [InlineData("my-app_x&y")]
+    // The frontend's namespace is then Web.Web.
+    [InlineData("Web")]
     public Task Azure_WithName(string name) => BuildAndPublishAsync(Azure, name: name);
 
     [Fact]
@@ -169,6 +171,12 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--no-https")]
     [InlineData("--localhost-tld")]
     public Task TypeSpec_WithOption(string option) => BuildAndPublishAsync(TypeSpec, [option]);
+
+    // The frontend's namespaces are then Web.Web, or Client.Web beside the client in Client.Client.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    public Task TypeSpec_WithName(string name) => BuildAndPublishAsync(TypeSpec, name: name);
 
     [Theory]
     [InlineData("minimal")]
