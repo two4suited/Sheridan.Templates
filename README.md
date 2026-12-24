@@ -58,7 +58,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
 - [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (minimal APIs or controllers) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
 
-Every template creates a `.slnx` solution that lists the app's projects.
+Every template creates a `.slnx` solution that lists the app's projects. Each app also has a [GitHub Actions workflow](shared/.github/workflows/deploy.yml) that you start by hand to run `aspire deploy`; the comments at its top list the setup.
 
 ## Shared files
 

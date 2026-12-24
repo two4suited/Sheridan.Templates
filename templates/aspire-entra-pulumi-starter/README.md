@@ -26,7 +26,7 @@ aspire deploy
 Pulumi creates two app registrations with the rest of the infrastructure:
 
 - `apiservice-entra` for the API, which exposes the `access_as_user` scope.
-- `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost`. The deployed frontend proves its identity with the `webfrontend-identity` managed identity, so there is no client secret. Only the frontend's container app has that identity, so the API and apps you add later can't get tokens as the frontend.
+- `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost` (and its `.dev.localhost` address, if the app was created with `--localhost-tld`). The deployed frontend proves its identity with the `webfrontend-identity` managed identity, so there is no client secret. Only the frontend's container app has that identity, so the API and apps you add later can't get tokens as the frontend.
 
 The API only accepts tokens with the `access_as_user` scope. It answers `401 Unauthorized` without a valid token, and `403 Forbidden` when the scope is missing. To require another scope on an endpoint, give the endpoint its own policy in the API's `Program.cs`:
 
@@ -50,6 +50,15 @@ az containerapp show --name webfrontend --resource-group <stack name>-shared-<en
 ```
 
 Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
+
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
+
+This app creates Entra app registrations, so the identity also needs the Microsoft Graph permission named there.
 
 ## Change the region
 
@@ -82,7 +91,7 @@ Local runs use the app registrations that a deployment created, so deploy once f
    dotnet user-secrets set Entra:webfrontend-entra:ClientSecret <client secret>
    ```
 
-3. Start the app again with `aspire run` and open the frontend at its `https://localhost` address, which is the one that is registered.
+3. Start the app again with `aspire run` and open the frontend at one of its `https` addresses. The registered ones are `https://localhost` and, if the app was created with `--localhost-tld`, the `.dev.localhost` address.
 
 These values replace the placeholders in each service's `appsettings.Development.json`, so leave those files as they are.
 
