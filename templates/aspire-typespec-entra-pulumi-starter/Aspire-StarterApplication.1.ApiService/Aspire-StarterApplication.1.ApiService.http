@@ -1,0 +1,21 @@
+@ApiService_HostAddress = https://localhost:7301
+# The API requires a Microsoft Entra ID access token for its "access_as_user" scope, and answers 401 without one.
+# Set the API_ACCESS_TOKEN environment variable before starting the editor, or replace the expression below with a token.
+@AccessToken = {{$processEnv API_ACCESS_TOKEN}}
+
+GET {{ApiService_HostAddress}}/todos
+Accept: application/json
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ApiService_HostAddress}}/todos
+Content-Type: application/json
+Authorization: Bearer {{AccessToken}}
+
+{
+  "title": "Try the API",
+  "isComplete": false
+}
+
+###

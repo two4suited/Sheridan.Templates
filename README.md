@@ -9,7 +9,7 @@ You need:
 - .NET 11 SDK
 - [Aspire CLI](https://aspire.dev/get-started/install-cli/)
 - A trusted development certificate: `dotnet dev-certs https --trust`
-- For the TypeSpec template: Node.js 22 or later, with npm
+- For the TypeSpec templates: Node.js 22 or later, with npm
 - For the PostgreSQL and Service Bus templates, and for local runs with a Redis cache: Docker or Podman
 - To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman, and an Azure subscription. Each template's README lists anything more.
 
@@ -32,9 +32,9 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | Option | Values (default first) | Templates |
 |---|---|---|
 | `--use-redis-cache` | off | Azure, AKS, PostgreSQL, Service Bus |
-| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, TypeSpec |
-| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, TypeSpec |
-| `--api-style` | `minimal`, `controllers` | TypeSpec |
+| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, TypeSpec, TypeSpec with Entra ID |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, TypeSpec, TypeSpec with Entra ID |
+| `--api-style` | `minimal`, `controllers` | TypeSpec, TypeSpec with Entra ID |
 | `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, TypeSpec |
 | `--localhost-tld` | off | All |
 
@@ -60,6 +60,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-aks-pulumi-starter`](templates/aspire-aks-pulumi-starter): The same starter on Azure Kubernetes Service, with a VNet, Application Gateway for Containers and Let's Encrypt TLS. The Azure infrastructure is only declared when publishing or deploying.
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
 - [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (minimal APIs or controllers) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
+- [`aspire-typespec-entra-pulumi-starter`](templates/aspire-typespec-entra-pulumi-starter): The TypeSpec starter secured with Microsoft Entra ID. The spec requires a scope on the API, users sign in to the Blazor frontend, and the generated client calls the API with their access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-typespec-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
 
 Every template creates a `.slnx` solution that lists the app's projects. Each app also has a [GitHub Actions workflow](shared/.github/workflows/deploy.yml) that you start by hand to run `aspire deploy`; the comments at its top list the setup.
 
@@ -81,7 +82,7 @@ A test fails when a copy differs.
 - **Publish:** creates apps with `dotnet new` for the options of the templates and for different names, builds them with warnings as errors, and checks the Pulumi program that `aspire publish` writes. Nothing is deployed.
 - **Test projects:** runs `dotnet test` in an app for each test framework.
 
-Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), for the TypeSpec template, Node.js 22 or later, and, for the PostgreSQL and Service Bus templates and the apps with a Redis cache, Docker. Without Docker those tests are skipped.
+Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), for the TypeSpec templates, Node.js 22 or later, and, for the PostgreSQL and Service Bus templates and the apps with a Redis cache, Docker. Without Docker those tests are skipped.
 
 ```shell
 dotnet test --project tests/Aspire.Templates.Tests
@@ -95,7 +96,7 @@ The [Tests workflow](.github/workflows/test.yml) runs them on pull requests from
 
 ## Versions
 
-There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh aspire-azure-pulumi-starter`, which has every shared file, to copy the change to `shared` and the other templates. Don't run it without the name, which would bring the old versions back.
+There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh aspire-azure-pulumi-starter` to copy the change to `shared` and the other templates, or `scripts/sync-shared.sh aspire-typespec-pulumi-starter` for the files that only the TypeSpec templates have. Don't run it without the name, which would bring the old versions back.
 
 ## License
 

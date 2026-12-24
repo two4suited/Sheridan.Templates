@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- The target below lists the files, so the default items would list them a second time. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not everything in a spec has a description. -->
+    <NoWarn>$(NoWarn);CS1591;CS0612;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The generated code uses this when the spec turns on authentication, for example with @useAuth(BearerAuth). -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <!-- The package above uses 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg). Remove this once it uses a fixed version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\XmlEncodedProjectName.Spec\XmlEncodedProjectName.Spec.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The files don't exist until the Spec project has been built, so they are added here. -->
+  <Target Name="IncludeGeneratedCode" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+    </ItemGroup>
+  </Target>
+
+</Project>

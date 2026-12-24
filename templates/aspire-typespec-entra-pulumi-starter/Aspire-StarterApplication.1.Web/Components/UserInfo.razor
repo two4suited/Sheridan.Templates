@@ -1,0 +1,13 @@
+<AuthorizeView>
+    <Authorized>
+        <span class="me-3">@context.User.Identity?.Name</span>
+        <form action="authentication/logout" method="post">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="/" />
+            <button type="submit" class="btn btn-link">Sign out</button>
+        </form>
+    </Authorized>
+    <NotAuthorized>
+        <a href="authentication/login?returnUrl=/">Log in</a>
+    </NotAuthorized>
+</AuthorizeView>

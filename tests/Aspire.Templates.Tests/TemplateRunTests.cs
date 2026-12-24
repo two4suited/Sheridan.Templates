@@ -22,7 +22,7 @@ public class TemplateRunTests(TemplateHive hive)
     private const string ApiClientId = "11111111-1111-1111-1111-111111111111";
     private const string FrontendClientId = "22222222-2222-2222-2222-222222222222";
 
-    /// <summary>What the README of the Entra template tells people to put in the user secrets. Other templates ignore it.</summary>
+    /// <summary>What the READMEs of the Entra templates tell people to put in the user secrets. Other templates ignore it.</summary>
     private static readonly Dictionary<string, string> s_entraSettings = new()
     {
         ["Entra__apiservice-entra__ClientId"] = ApiClientId,
@@ -188,8 +188,8 @@ public class TemplateRunTests(TemplateHive hive)
         };
         using var client = new HttpClient(handler) { BaseAddress = new Uri(frontend.HttpsUrl), Timeout = TimeSpan.FromSeconds(60) };
 
-        // The Entra template has no public page: it sends the browser to the Microsoft sign-in page.
-        if (template == "aspire-entra-pulumi-starter")
+        // The Entra templates have no public page: they send the browser to the Microsoft sign-in page.
+        if (template is "aspire-entra-pulumi-starter" or "aspire-typespec-entra-pulumi-starter")
         {
             using var response = await client.GetAsync("/", cancellationToken);
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -204,6 +204,11 @@ public class TemplateRunTests(TemplateHive hive)
             var api = resources.Single(r => r.Name == "apiservice");
             Assert.True(api.HttpsUrl is not null, "The API has no HTTPS address.");
             Assert.Contains("\"openapi\"", await client.GetStringAsync(new Uri(new Uri(api.HttpsUrl), "/openapi/v1.json"), cancellationToken), StringComparison.Ordinal);
+
+            // Signing in needs a tenant, so the round trip ends here: the API takes no call without a token.
+            var dataPath = template == "aspire-typespec-entra-pulumi-starter" ? "/todos" : "/weatherforecast";
+            using var anonymous = await client.GetAsync(new Uri(new Uri(api.HttpsUrl), dataPath), cancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
             return;
         }
 
