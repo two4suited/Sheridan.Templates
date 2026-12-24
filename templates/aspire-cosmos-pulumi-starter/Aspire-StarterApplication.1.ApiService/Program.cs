@@ -7,9 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
-// The "items" container of the AppHost. The connection string has a key for the local emulator, and only the account's
+// The "todoitems" resource of the AppHost, which is the "items" container. The connection string has a key for the local emulator, and only the account's
 // address on Azure, where the API signs in with its managed identity. The client handles both.
-builder.AddAzureCosmosContainer("items", configureClientOptions: (_, options) =>
+builder.AddAzureCosmosContainer("todoitems", configureClientOptions: (_, options) =>
     options.UseSystemTextJsonSerializerWithOptions = JsonSerializerOptions.Web);
 
 // Add services to the container.
@@ -21,7 +21,7 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // Adds the sample to-dos that are missing before the API takes requests.
-await SampleData.AddAsync(app.Services.GetRequiredService<Container>());
+await SampleData.AddAsync(app.Services.GetRequiredService<Container>(), app.Logger);
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
@@ -72,7 +72,34 @@ record Todo(string Id, string Title, bool IsDone, DateTimeOffset CreatedAt);
 
 static class SampleData
 {
-    public static async Task AddAsync(Container items)
+    private const int Attempts = 5;
+
+    // The API starts even when the database turns it away for a while: a new role assignment takes some minutes to
+    // apply (403), and Cosmos DB can throttle (429) or be unavailable (503). The samples are then added by a later start.
+    public static async Task AddAsync(Container items, ILogger logger)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await AddMissingAsync(items);
+                return;
+            }
+            catch (CosmosException exception) when (exception.StatusCode is
+                HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
+            {
+                if (attempt == Attempts)
+                {
+                    logger.LogWarning(exception, "The sample to-dos were not added.");
+                    return;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(attempt));
+            }
+        }
+    }
+
+    private static async Task AddMissingAsync(Container items)
     {
         string[] titles = ["Create the app", "Run it with the Cosmos DB emulator", "Deploy it to Azure"];
         for (var i = 0; i < titles.Length; i++)

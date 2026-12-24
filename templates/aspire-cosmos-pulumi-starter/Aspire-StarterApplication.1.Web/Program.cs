@@ -20,14 +20,14 @@ builder.Services.AddOutputCache();
 
 #endif
 #if (HasHttpsProfile)
-builder.Services.AddHttpClient<TodoApiClient>(client =>
+builder.Services.AddHttpClient<global::Aspire_StarterApplication._1.Web.TodoApiClient>(client =>
     {
         // This URL uses "https+http://" to indicate HTTPS is preferred over HTTP.
         // Learn more about service discovery scheme resolution at https://aka.ms/dotnet/sdschemes.
         client.BaseAddress = new("https+http://apiservice");
     });
 #else
-builder.Services.AddHttpClient<TodoApiClient>(client => client.BaseAddress = new("http://apiservice"));
+builder.Services.AddHttpClient<global::Aspire_StarterApplication._1.Web.TodoApiClient>(client => client.BaseAddress = new("http://apiservice"));
 #endif
 
 var app = builder.Build();
@@ -51,7 +51,7 @@ app.UseOutputCache();
 
 app.MapStaticAssets();
 
-app.MapRazorComponents<App>()
+app.MapRazorComponents<global::Aspire_StarterApplication._1.Web.Components.App>()
     .AddInteractiveServerRenderMode();
 
 app.MapDefaultEndpoints();

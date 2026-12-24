@@ -32,7 +32,7 @@ The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, 
 
 The account is a serverless Azure Cosmos DB for NoSQL account with the database `appdb` and the container `items`, partitioned by `/id`. Key authentication is turned off: the API signs in with the managed identity of the Container Apps environment, which gets the *Cosmos DB Built-in Data Contributor* role on the account. Every project that runs in the environment has that identity.
 
-The API gets the container from [`Aspire.Microsoft.Azure.Cosmos`](https://www.nuget.org/packages/Aspire.Microsoft.Azure.Cosmos) with `AddAzureCosmosContainer("items")`, which takes the emulator's connection string in local runs and the account's address on Azure.
+The API gets the container from [`Aspire.Microsoft.Azure.Cosmos`](https://www.nuget.org/packages/Aspire.Microsoft.Azure.Cosmos) with `AddAzureCosmosContainer("todoitems")` (`todoitems` is the name of the container's resource in `AppHost.cs`), which takes the emulator's connection string in local runs and the account's address on Azure.
 
 To look at the data in local runs, add the emulator's Data Explorer in `AppHost.cs`; the dashboard then links to it:
 
@@ -59,8 +59,15 @@ Open it with `https://`. The Container Apps environment also has an Aspire dashb
 - The account accepts connections from any network; they still need to sign in. Use a private endpoint to close it.
 - The account is in one region, with the default backup policy. Serverless has limits on throughput and storage.
 - Every to-do is in a partition of its own, so listing them reads all partitions. Choose a partition key that fits your queries before you have much data.
-- The API adds the sample to-dos when it starts. Remove `SampleData` from its `Program.cs`.
+- The API adds the sample to-dos when it starts, and starts without them if the database turns it away. Remove `SampleData` from its `Program.cs`.
 - The API has no authentication. Only the frontend is reachable from outside.
+
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
 
 ## Change the region
 

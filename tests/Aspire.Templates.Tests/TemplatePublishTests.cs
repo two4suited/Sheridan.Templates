@@ -130,7 +130,24 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal("true", Text(account, "properties", "disableLocalAuth"), ignoreCase: true);
         var role = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlRoleAssignment");
         Assert.Equal("${envIdentity.principalId}", Text(role, "properties", "principalId"));
+
+        // The names in Cosmos DB, which differ from the names of the resources in the AppHost.
+        var database = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlDatabase");
+        Assert.Equal("appdb", Text(database, "properties", "databaseName"));
+        var container = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlContainer");
+        Assert.Equal("items", Text(container, "properties", "containerName"));
     });
+
+    [Theory]
+    // Names that resources of the AppHost are likely to have: the stack is named after the app.
+    [InlineData("Cosmos")]
+    // Also the name of the frontend's root component.
+    [InlineData("App")]
+    // The frontend's namespace is then Web.Web.
+    [InlineData("Web")]
+    // Also the name of the frontend's client of the API.
+    [InlineData("TodoApiClient")]
+    public Task Cosmos_WithName(string name) => BuildAndPublishAsync(Cosmos, name: name);
 
     /// <summary><c>dotnet test</c> in the app checks a round trip through the database, which is the emulator in a container.</summary>
     [Fact]
