@@ -51,7 +51,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 
-app.MapRazorComponents<App>()
+app.MapRazorComponents<global::Aspire_StarterApplication._1.Web.Components.App>()
     .AddInteractiveServerRenderMode();
 
 app.MapDefaultEndpoints();

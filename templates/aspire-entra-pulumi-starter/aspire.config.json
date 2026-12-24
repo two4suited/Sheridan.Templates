@@ -5,7 +5,7 @@
   "integrationSources": {
     "sheridan": {
       "source": "https://api.nuget.org/v3/index.json",
-      "patterns": ["Sheridan.Aspire.Pulumi.*"]
+      "patterns": ["Sheridan.Aspire.Pulumi", "Sheridan.Aspire.Pulumi.*"]
     }
   }
 }
