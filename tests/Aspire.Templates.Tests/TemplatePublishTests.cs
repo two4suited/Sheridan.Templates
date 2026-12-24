@@ -287,6 +287,10 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.True(File.Exists(Path.Combine(directory, "README.md")), "The app has no README.md.");
         Assert.True(File.Exists(Path.Combine(directory, ".gitignore")), "The app has no .gitignore.");
         Assert.True(File.Exists(Path.Combine(directory, ".github", "workflows", "deploy.yml")), "The app has no deploy workflow.");
+        // The template engine must leave the workflow as it is: it is the same for every app.
+        Assert.Equal(
+            File.ReadAllText(Path.Combine(Templates.Directory, template, ".github", "workflows", "deploy.yml")),
+            File.ReadAllText(Path.Combine(directory, ".github", "workflows", "deploy.yml")));
         return Task.CompletedTask;
     });
 

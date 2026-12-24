@@ -4,18 +4,24 @@
 # Set up once:
 #
 # 1. An identity for the workflow: an Entra app registration or a user-assigned managed identity, with a federated
-#    credential for your repository and the GitHub environment you deploy to (subject
-#    repo:<owner>/<repository>:environment:production):
+#    credential for your repository and the GitHub environment you deploy to:
 #    https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect
+#    The subject is repo:<owner>@<owner id>/<repository>@<repository id>:environment:production for a repository
+#    created, renamed or transferred since 2026-07-15, and repo:<owner>/<repository>:environment:production for an
+#    older one. `gh api repos/<owner>/<repository> --jq '.owner.id, .id'` shows the ids, and a failed sign-in shows
+#    the subject that GitHub sent. Each further environment needs its own credential.
 # 2. On the subscription, give it Contributor and User Access Administrator: the deployment assigns roles.
 #    If the app creates Entra app registrations (AddPulumiEntraId), it also needs the Microsoft Graph application
 #    permission Application.ReadWrite.All, with admin consent.
 # 3. A place for Pulumi's state that outlives the workflow run. Either Pulumi Cloud, with the secret
 #    PULUMI_ACCESS_TOKEN, or your own backend, with the variable PULUMI_BACKEND_URL (such as azblob://<container>)
-#    and the secret PULUMI_CONFIG_PASSPHRASE. For azblob, also set the variable AZURE_STORAGE_ACCOUNT, and give the
+#    and the secret PULUMI_CONFIG_PASSPHRASE. If you have already deployed from your machine, use the same backend
+#    and passphrase. For azblob, also set the variable AZURE_STORAGE_ACCOUNT, and give the
 #    identity Storage Blob Data Contributor on the account. A file:// backend would be lost with the runner.
 # 4. In the GitHub repository (Settings > Environments, or Secrets and variables > Actions), the variables
 #    AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID.
+#    Create the environment under Settings > Environments and limit it to your main branch, with required reviewers
+#    if your plan has them: whoever can run a job in it controls the subscription.
 # 5. A variable for each parameter of the AppHost, named Parameters__<name> with _ for - (such as
 #    Parameters__acme_email). Pass secret parameters as secrets in the `env` of the deploy step instead.
 name: Deploy
@@ -52,6 +58,8 @@ jobs:
       AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -76,6 +84,22 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      # That sign-in can only get new kinds of tokens for a few minutes, and images are pushed after the
+      # infrastructure is provisioned. Get the registry's token, and the one for an azblob backend, now. They
+      # last about an hour: a deployment that provisions for longer than that may have to be run again.
+      - name: Get the tokens the deployment needs later
+        run: |
+          az account get-access-token --resource https://containerregistry.azure.net --output none
+          az account get-access-token --resource https://storage.azure.com --output none
+
+      # A secret that isn't set arrives as an empty passphrase, which your own backend would accept.
+      - name: Check the Pulumi settings
+        run: |
+          case "$PULUMI_BACKEND_URL" in
+            ""|http://*|https://*) ;;
+            *) [ -n "$PULUMI_CONFIG_PASSPHRASE" ] || { echo "::error::Set the secret PULUMI_CONFIG_PASSPHRASE."; exit 1; } ;;
+          esac
+
       - name: Pass the AppHost's parameters on
         env:
           VARIABLES: ${{ toJSON(vars) }}
@@ -88,4 +112,6 @@ jobs:
       - name: Deploy
         env:
           ENVIRONMENT: ${{ inputs.environment }}
+          # A secret parameter, as an example:
+          # Parameters__api_key: ${{ secrets.API_KEY }}
         run: aspire deploy --environment "$ENVIRONMENT" --non-interactive
