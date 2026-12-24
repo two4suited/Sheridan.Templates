@@ -163,7 +163,19 @@ public class TemplatePublishTests(TemplateHive hive)
     public Task Entra_WithName(string name) => BuildAndPublishAsync(Entra, name: name, check: AssertEntraSettings);
 
     [Fact]
-    public Task Entra_WithLocalhostTld() => BuildAndPublishAsync(Entra, ["--localhost-tld"], check: AssertEntraSettings);
+    public Task Entra_WithLocalhostTld() => BuildAndPublishAsync(Entra, ["--localhost-tld"], check: app =>
+    {
+        AssertEntraSettings(app);
+
+        // Local runs also serve the frontend at its .dev.localhost address, on the same port, so sign-in works from it too.
+        var redirectUris = ((YamlSequenceNode)app.Resources["webfrontendEntraApp"]["properties"]["web"]["redirectUris"]).Select(u => u.ToString()).ToArray();
+        var local = redirectUris.Single(u => Regex.IsMatch(u, "^https://localhost:[0-9]+/signin-oidc$"));
+        var port = new Uri(local).Port;
+        foreach (var path in new[] { "signin-oidc", "signout-callback-oidc" })
+        {
+            Assert.Contains($"https://webfrontend-testapp.dev.localhost:{port}/{path}", redirectUris);
+        }
+    });
 
     [Theory]
     [InlineData("--no-https")]
@@ -270,12 +282,25 @@ public class TemplatePublishTests(TemplateHive hive)
     /// <summary>The name needs XML encoding, so creating the app also checks that its solution file can be read.</summary>
     [Theory]
     [MemberData(nameof(AllTemplates))]
-    public Task Template_CreatesReadmeAndGitIgnore(string template) => WithAppAsync(template, "my-app_x&y", [], (directory, _) =>
+    public Task Template_CreatesReadmeGitIgnoreAndWorkflow(string template) => WithAppAsync(template, "my-app_x&y", [], (directory, _) =>
     {
         Assert.True(File.Exists(Path.Combine(directory, "README.md")), "The app has no README.md.");
         Assert.True(File.Exists(Path.Combine(directory, ".gitignore")), "The app has no .gitignore.");
+        Assert.True(File.Exists(Path.Combine(directory, ".github", "workflows", "deploy.yml")), "The app has no deploy workflow.");
         return Task.CompletedTask;
     });
+
+    /// <summary>Visual Studio starts the output that this index names, which has to be the AppHost.</summary>
+    [Theory]
+    [MemberData(nameof(AllTemplates))]
+    public void Template_StartsTheAppHostInVisualStudio(string template)
+    {
+        var file = Path.Combine(Templates.Directory, template, ".template.config", "template.json");
+        var json = JsonNode.Parse(File.ReadAllText(file))!;
+        var action = json["postActions"]!.AsArray().Single(a => (string?)a!["id"] == "set-startup-project")!;
+        var index = int.Parse((string)action["args"]!["projects"]!, CultureInfo.InvariantCulture);
+        Assert.EndsWith(".AppHost.csproj", (string)json["primaryOutputs"]![index]!["path"]!, StringComparison.Ordinal);
+    }
 
     private static void AssertAksSettings(PublishedApp app) => AssertAksSettings(app, expectRedirect: true);
 

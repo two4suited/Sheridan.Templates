@@ -36,6 +36,13 @@ az containerapp show --name webfrontend --resource-group <stack name>-shared-<en
 
 Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
 
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
+
 ## Change the region
 
 Resources are created in `eastus`. To use another region, set it on the stack in the AppHost's `AppHost.cs`, before the first deploy:
