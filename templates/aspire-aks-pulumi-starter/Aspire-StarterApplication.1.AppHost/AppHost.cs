@@ -1,4 +1,5 @@
 using Sheridan.Aspire.Pulumi;
+using Sheridan.Aspire.Pulumi.Azure.Base;
 using Sheridan.Aspire.Pulumi.Azure.Kubernetes;
 using Sheridan.Aspire.Pulumi.Azure.Network;
 
@@ -8,10 +9,13 @@ var builder = DistributedApplication.CreateBuilder(args);
 // Pulumi program; `aspire deploy` runs `pulumi up`. Requires the Pulumi CLI (`pulumi login`).
 builder.AddPulumiStack("PulumiStackName");
 
+// The resource group everything below is created in. Every AddPulumiX for an Azure resource takes it.
+var group = builder.AddPulumiAzureResourceGroup("shared");
+
 #if UseRedisCache
 // Azure Managed Redis when deployed, and a Redis container in local runs.
 IResourceBuilder<RedisResource>? cacheContainer = null;
-var cache = builder.AddPulumiAzureManagedRedis("cache")
+var cache = builder.AddPulumiAzureManagedRedis("cache", group)
     .RunAsContainer(container => cacheContainer = container);
 
 #endif
@@ -39,13 +43,13 @@ if (cacheContainer is not null)
 // use the projects directly and need no Azure resources, Pulumi CLI, or ACME contact email.
 if (!builder.ExecutionContext.IsRunMode)
 {
-    var vnet = builder.AddPulumiVirtualNetwork("vnet", "10.100.0.0/16");
+    var vnet = builder.AddPulumiVirtualNetwork("vnet", group, "10.100.0.0/16");
     var aksSubnet = vnet.AddSubnet("aks-nodes", "10.100.0.0/22");
     var albSubnet = vnet.AddSubnet("alb-public", "10.100.4.0/24");
 
     var nodeVmSize = builder.Configuration["Azure:AKS:VmSize"]
         ?? throw new InvalidOperationException("Azure:AKS:VmSize must specify an AKS node VM size.");
-    var aks = builder.AddPulumiKubernetes("aks")
+    var aks = builder.AddPulumiKubernetes("aks", group)
         .WithSubnet(aksSubnet)
         .WithSystemNodePool(nodeVmSize);
     aks.AddNodePool("workload", nodeVmSize, minCount: 1, maxCount: 3);

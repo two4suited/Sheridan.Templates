@@ -1,4 +1,5 @@
 using Sheridan.Aspire.Pulumi;
+using Sheridan.Aspire.Pulumi.Azure.Base;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -6,18 +7,21 @@ var builder = DistributedApplication.CreateBuilder(args);
 // program; `aspire deploy` runs `pulumi up`. Requires the Pulumi CLI (`pulumi login`).
 builder.AddPulumiStack("PulumiStackName");
 
-var env = builder.AddPulumiAzureContainerAppEnvironment("env");
+// The resource group everything below is created in. Every AddPulumiX for an Azure resource takes it.
+var group = builder.AddPulumiAzureResourceGroup("shared");
+
+var env = builder.AddPulumiAzureContainerAppEnvironment("env", group);
 
 // Azure Database for PostgreSQL when deployed, and a PostgreSQL container in local runs. The deployed API signs in
 // with its managed identity, so there is no password.
-var postgres = builder.AddPulumiPostgreSQL("postgres")
+var postgres = builder.AddPulumiPostgreSQL("postgres", group)
     .RunAsContainer();
 var database = postgres.AddDatabase("appdb");
 
 #if UseRedisCache
 // Azure Managed Redis when deployed, and a Redis container in local runs.
 IResourceBuilder<RedisResource>? cacheContainer = null;
-var cache = builder.AddPulumiAzureManagedRedis("cache")
+var cache = builder.AddPulumiAzureManagedRedis("cache", group)
     .RunAsContainer(container => cacheContainer = container);
 
 #endif

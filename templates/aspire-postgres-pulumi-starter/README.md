@@ -36,7 +36,7 @@ To use a password instead, pass it as a parameter in `AppHost.cs`:
 
 ```csharp
 var password = builder.AddParameter("pg-password", secret: true);
-var postgres = builder.AddPulumiPostgreSQL("postgres")
+var postgres = builder.AddPulumiPostgreSQL("postgres", group)
     .WithPasswordAuthentication(password: password)
     .RunAsContainer();
 ```

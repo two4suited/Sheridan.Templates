@@ -1,4 +1,5 @@
 using Sheridan.Aspire.Pulumi;
+using Sheridan.Aspire.Pulumi.Azure.Base;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -6,7 +7,10 @@ var builder = DistributedApplication.CreateBuilder(args);
 // program; `aspire deploy` runs `pulumi up`. Requires the Pulumi CLI (`pulumi login`).
 builder.AddPulumiStack("PulumiStackName");
 
-var env = builder.AddPulumiAzureContainerAppEnvironment("env");
+// The resource group everything below is created in. Every AddPulumiX for an Azure resource takes it.
+var group = builder.AddPulumiAzureResourceGroup("shared");
+
+var env = builder.AddPulumiAzureContainerAppEnvironment("env", group);
 
 var apiService = builder.AddDotnetProject("apiservice", "../Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.csproj")
     .WithComputeEnvironment(env)
