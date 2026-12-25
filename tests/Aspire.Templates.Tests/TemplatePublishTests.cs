@@ -147,6 +147,7 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("Web")]
     // Also the name of the frontend's client of the API.
     [InlineData("TodoApiClient")]
+    [InlineData("Contoso.Microsoft.System")]
     public Task Cosmos_WithName(string name) => BuildAndPublishAsync(Cosmos, name: name);
 
     /// <summary><c>dotnet test</c> in the app checks a round trip through the database, which is the emulator in a container.</summary>
