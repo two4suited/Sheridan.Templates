@@ -41,7 +41,8 @@ const groups = {
 
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 const json = (path) => JSON.parse(read(path));
-const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+// The log with its file names passes Node's default limit of 1 MiB in time.
+const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const yaml = (s) => JSON.stringify(s);
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/</g, '&lt;');
 
@@ -74,14 +75,17 @@ const summaries = Object.fromEntries(
 if (git('rev-parse', '--is-shallow-repository').trim() === 'true') {
   throw new Error('The release notes need the whole git history: fetch it with "git fetch --unshallow" (in Actions, fetch-depth: 0).');
 }
-const commits = git('log', '--first-parent', '--diff-merges=first-parent', '--name-only', '--format=%x01%H%x09%cI%x09%s', 'HEAD', '--', 'templates')
+const commits = git('log', '--first-parent', '--diff-merges=first-parent', '--name-only', '--format=%x01%H%x00%cI%x00%s%x00%b%x00', 'HEAD', '--', 'templates')
   .split('\x01').filter(Boolean).map((entry) => {
-    const [head, ...files] = entry.split('\n');
-    const [hash, time, ...subject] = head.split('\t');
+    const [hash, time, rawSubject, body, names] = entry.split('\0');
+    const files = names.split('\n');
+    // A merge commit keeps the pull request's title in its body.
+    const merge = rawSubject.match(/^Merge pull request #(\d+) /);
+    const subject = merge && body.trim() ? `${body.trim().split('\n')[0]} (#${merge[1]})` : rawSubject;
     return {
       hash,
       date: new Date(time).toISOString().slice(0, 10),
-      subject: subject.join('\t'),
+      subject,
       templates: templates.filter((t) => files.some((f) => f.startsWith(`templates/${t}/`))),
     };
   });
@@ -89,7 +93,9 @@ const commits = git('log', '--first-parent', '--diff-merges=first-parent', '--na
 // A commit's title as Markdown, with its pull request linked.
 const title = (commit) => {
   const [, text, pull] = commit.subject.match(/^(.*?)(?: \(#(\d+)\))?$/);
-  const safe = text.replace(/[\\`*_[\]<>]/g, '\\$&').replace(/@/g, '&#64;');
+  const escape = (part) => part.replace(/[\\`*_[\]<>]/g, '\\$&').replace(/@/g, '&#64;');
+  // Command line options go in code, or their "--" would be shown as a dash.
+  const safe = text.split(/(--[A-Za-z][\w-]*)/).map((part, i) => (i % 2 ? `\`${part}\`` : escape(part))).join('');
   return pull ? `${safe} ([#${pull}](${REPO}/pull/${pull}))` : `${safe} ([${commit.hash.slice(0, 7)}](${REPO}/commit/${commit.hash}))`;
 };
 
@@ -108,10 +114,27 @@ const options = (dir) => {
   });
 };
 
+// The Sheridan packages of the AppHost, and the option that each optional one comes with.
 const packages = (dir) => {
   const appHost = readdirSync(dir).find((d) => d.endsWith('.AppHost'));
   const project = read(join(dir, appHost, `${appHost}.csproj`));
-  return [...project.matchAll(/Include="(Sheridan\.[^"]+)" Version="([^"]+)"/g)].map(([, id, version]) => ({ id, version }));
+  const host = json(join(dir, '.template.config', 'dotnetcli.host.json')).symbolInfo ?? {};
+  const describe = (condition) => {
+    const [, name, value] = condition.match(/^\(?(\w+)(?: == "([^"]+)")?\)?$/) ?? [];
+    if (!host[name]?.longName) throw new Error(`Unknown condition "${condition}" in ${appHost}.csproj of ${dir}.`);
+    return `\`--${host[name].longName}${value ? ` ${value}` : ''}\``;
+  };
+  const found = [];
+  const open = [];
+  for (const line of project.split('\n')) {
+    const start = line.match(/<!--#if (.+?) *-->/);
+    if (start) open.push(`with ${describe(start[1])}`);
+    else if (line.includes('<!--#else')) open.push(open.pop().replace(/^with /, 'without '));
+    else if (line.includes('<!--#endif')) open.pop();
+    const [, id, version] = line.match(/Include="(Sheridan\.[^"]+)" Version="([^"]+)"/) ?? [];
+    if (id) found.push({ id, version, when: open.join(', ') || 'always' });
+  }
+  return found;
 };
 
 rmSync(join(content, 'templates'), { recursive: true, force: true });
@@ -124,7 +147,8 @@ for (const id of templates) {
   const readme = read(join(dir, 'README.md'))
     .replace(/^# .+\n+/, '')
     .replaceAll('Aspire-StarterApplication.1', 'MyApp')
-    .replaceAll('Aspire_StarterApplication_1', 'MyApp');
+    .replaceAll('Aspire_StarterApplication_1', 'MyApp')
+    .replaceAll('ClientNamespaceRoot', 'MyApp');
   const rows = options(dir);
   const changes = commits.filter((c) => c.templates.includes(id));
   const page = [
@@ -152,9 +176,9 @@ for (const id of templates) {
     ...(rows.length ? ['| Option | Values (default first) | What it does |', '| --- | --- | --- |', ...rows, ''] : []),
     '## Sheridan packages',
     '',
-    '| Package | Version |',
-    '| --- | --- |',
-    ...packages(dir).map((p) => `| [\`${p.id}\`](https://www.nuget.org/packages/${p.id}) | ${p.version} |`),
+    '| Package | Version | In the app |',
+    '| --- | --- | --- |',
+    ...packages(dir).map((p) => `| [\`${p.id}\`](https://www.nuget.org/packages/${p.id}) | ${p.version} | ${p.when} |`),
     '',
     rewriteLinks(readme, `templates/${id}`).trim(),
     '',

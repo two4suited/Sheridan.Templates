@@ -24,9 +24,9 @@ on:
 permissions:
   contents: read
 
-# Pull request builds only cancel older builds of the same pull request. Deployments queue behind each other.
+# Builds of other refs only cancel older builds of the same ref. Deployments of main queue behind each other.
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  group: pages-${{ github.ref == 'refs/heads/main' && 'deploy' || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
