@@ -27,6 +27,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string React = "aspire-react-pulumi-starter";
     private const string AiChat = "aspire-ai-chat-pulumi-starter";
     private const string MultiStack = "aspire-multistack-pulumi-starter";
+    private const string PrivateNetwork = "aspire-private-network-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -342,6 +343,49 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("Client")]
     [InlineData("App")]
     public Task AppService_WithName(string name) => BuildAndPublishAsync(AppService, name: name);
+
+    [Fact]
+    public Task PrivateNetwork_WithDefaults() => BuildAndPublishAsync(PrivateNetwork, check: app =>
+    {
+        app.Single("azure-native:network:VirtualNetwork");
+        var subnets = app.OfType("azure-native:network:Subnet").ToArray();
+        Assert.Equal(2, subnets.Length);
+        var appsSubnet = Assert.Single(subnets, s => Text(s, "properties", "addressPrefix") == "10.0.0.0/23");
+        Assert.Contains("Microsoft.App/environments", appsSubnet.ToString(), StringComparison.Ordinal);
+        Assert.Equal(
+            "${appNetworkappsSubnet.id}",
+            Text(app.Single("azure-native:app:ManagedEnvironment"), "properties", "vnetConfiguration", "infrastructureSubnetId"));
+
+        AssertPrivateEndpoints(app, "postgresqlServer", "vault");
+
+        // Neither data store is reachable from the internet, and no firewall rule lets Azure services in.
+        Assert.Equal("Disabled", Text(app.Single("azure-native:dbforpostgresql:Server"), "properties", "network", "publicNetworkAccess"));
+        Assert.Empty(app.OfType("azure-native:dbforpostgresql:FirewallRule"));
+        Assert.Equal("Disabled", Text(app.Single("azure-native:keyvault:Vault"), "properties", "properties", "publicNetworkAccess"));
+
+        AssertDnsZones(app, "privatelink.postgres.database.azure.com", "privatelink.vaultcore.azure.net");
+        // The environment's identity, which all its apps share, may read the vault's secrets (Key Vault Secrets User).
+        var grant = Assert.Single(app.OfType("azure-native:authorization:RoleAssignment"), r => Text(r, "properties", "scope") == "${appSecrets.id}");
+        Assert.Contains("4633458b-17de-408a-b874-0445c86b69e6", Text(grant, "properties", "roleDefinitionId"), StringComparison.Ordinal);
+    });
+
+    [Theory]
+    // Not the name of a resource, which would clash with the Pulumi stack's.
+    [InlineData("Vault")]
+    // The name of the API's entity.
+    [InlineData("Forecast")]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    public Task PrivateNetwork_WithName(string name) => BuildAndPublishAsync(PrivateNetwork, name: name);
+
+    [Fact]
+    public Task PrivateNetwork_WithRedisCache() => BuildAndPublishAsync(PrivateNetwork, ["--use-redis-cache"], check: app =>
+    {
+        AssertPrivateEndpoints(app, "postgresqlServer", "vault", "redisEnterprise");
+        AssertDnsZones(app, "privatelink.postgres.database.azure.com", "privatelink.vaultcore.azure.net", "privatelink.redis.azure.net");
+        Assert.Equal("Disabled", Text(app.Single("azure-native:redisenterprise:RedisEnterprise"), "properties", "publicNetworkAccess"));
+    });
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
@@ -728,6 +772,29 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal("app.example.com", Text(https, "hostname"));
     }
 
+    private static void AssertPrivateEndpoints(PublishedApp app, params string[] groups)
+    {
+        var endpoints = app.OfType("azure-native:network:PrivateEndpoint")
+            .Select(e => e["properties"]["privateLinkServiceConnections"][0]["groupIds"][0].ToString())
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(groups.Order(StringComparer.Ordinal), endpoints);
+        Assert.All(app.OfType("azure-native:network:PrivateEndpoint"), e =>
+            Assert.Equal("${appNetworkendpointsSubnet.id}", Text(e, "properties", "subnet", "id")));
+        Assert.Equal(groups.Length, app.OfType("azure-native:network:PrivateDnsZoneGroup").Count());
+    }
+
+    /// <summary>One private DNS zone for each name, linked to the network and used by one endpoint.</summary>
+    private static void AssertDnsZones(PublishedApp app, params string[] zones)
+    {
+        var declared = app.OfType("azure-native:privatedns:PrivateZone").Select(z => Text(z, "properties", "privateZoneName")!);
+        Assert.Equal(zones.Order(StringComparer.Ordinal), declared.Order(StringComparer.Ordinal));
+        Assert.Equal(zones.Length, app.OfType("azure-native:privatedns:VirtualNetworkLink").Count());
+
+        var used = app.OfType("azure-native:network:PrivateDnsZoneGroup")
+            .Select(g => g["properties"]["privateDnsZoneConfigs"][0]["privateDnsZoneId"].ToString());
+        Assert.Equal(zones.Length, used.Distinct().Count());
+    }
+
     /// <summary>
     /// The spec asks for the scope that the AppHost declares on the API's registration, and names the scheme that the
     /// API configures.
@@ -879,5 +946,9 @@ public class TemplatePublishTests(TemplateHive hive)
     {
         /// <summary>The resources of an app with one stack.</summary>
         public IReadOnlyDictionary<string, YamlNode> Resources => Programs.Values.Single();
+
+        public IEnumerable<YamlNode> OfType(string type) => Resources.Values.Where(r => Text(r, "type") == type);
+
+        public YamlNode Single(string type) => Assert.Single(OfType(type));
     }
 }
