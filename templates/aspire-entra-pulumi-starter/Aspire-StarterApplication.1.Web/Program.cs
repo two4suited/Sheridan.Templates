@@ -8,11 +8,16 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
+var apiScopes = builder.Configuration.GetSection("DownstreamApis:apiservice-entra").GetSection("Scopes").Get<string[]>() ?? [];
+// Signing in asks for the API's ".default" scope. It returns a token for the API, and the first time asks the user to
+// consent to every permission on the frontend's app registration, Microsoft Graph's included.
+string[] signInScopes = [.. apiScopes.Select(scope => scope[..scope.LastIndexOf('/')] + "/.default").Distinct()];
+
 // Sign users in with Microsoft Entra ID and acquire access tokens to call the API service.
 // The AppHost provides the AzureAd section and the API's scopes from the frontend's Entra ID app registration.
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApp(builder.Configuration)
-    .EnableTokenAcquisitionToCallDownstreamApi([$"{builder.Configuration["AzureAd:ClientId"]}/.default"])
+    .EnableTokenAcquisitionToCallDownstreamApi(signInScopes)
     .AddMicrosoftGraph(builder.Configuration.GetSection(UserPhotoEndpoints.GraphConfigurationSection))
     .AddInMemoryTokenCaches();
 
