@@ -36,8 +36,8 @@ public class TemplateRunTests(TemplateHive hive)
     [MemberData(nameof(AllTemplates))]
     public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
     {
-        // The database or Service Bus emulator of these templates is a container in local runs.
-        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter")
+        // The databases and the Service Bus emulator of these templates are containers in local runs.
+        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter" or "aspire-cosmos-pulumi-starter")
         {
             Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         }
@@ -220,7 +220,13 @@ public class TemplateRunTests(TemplateHive hive)
         }
 
         // The data page shows what the API returned, or an error.
-        var (path, expected) = template == "aspire-typespec-pulumi-starter" ? ("/todos", "Edit main.tsp") : ("/weather", "<td>");
+        var (path, expected) = template switch
+        {
+            "aspire-typespec-pulumi-starter" => ("/todos", "Edit main.tsp"),
+            // A sample to-do that the API has written to Cosmos DB and read back.
+            "aspire-cosmos-pulumi-starter" => ("/todos", "Run it with the Cosmos DB emulator"),
+            _ => ("/weather", "<td>"),
+        };
         Assert.Contains(expected, await client.GetStringAsync(path, cancellationToken), StringComparison.Ordinal);
     }
 

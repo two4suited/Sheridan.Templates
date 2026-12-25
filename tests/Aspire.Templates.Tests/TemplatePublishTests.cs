@@ -22,6 +22,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Empty = "aspire-pulumi-empty";
     private const string Postgres = "aspire-postgres-pulumi-starter";
     private const string ServiceBus = "aspire-servicebus-pulumi-starter";
+    private const string Cosmos = "aspire-cosmos-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -114,6 +115,48 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("Web")]
     [InlineData("App")]
     public Task ServiceBus_WithName(string name) => BuildAndPublishAsync(ServiceBus, name: name);
+
+    [Fact]
+    public Task Cosmos_WithDefaults() => BuildAndPublishAsync(Cosmos, check: app =>
+    {
+        foreach (var type in new[] { "DatabaseAccount", "SqlResourceSqlDatabase", "SqlResourceSqlContainer", "SqlResourceSqlRoleAssignment" })
+        {
+            Assert.Contains(app.Resources, r => Text(r.Value, "type") == $"azure-native:cosmosdb:{type}");
+        }
+
+        // No keys: only Entra sign-in, and the environment's identity reads and writes the data. The connection string
+        // names the account, so it is only added while deploying.
+        var account = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:DatabaseAccount");
+        Assert.Equal("true", Text(account, "properties", "disableLocalAuth"), ignoreCase: true);
+        var role = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlRoleAssignment");
+        Assert.Equal("${envIdentity.principalId}", Text(role, "properties", "principalId"));
+
+        // The names in Cosmos DB, which differ from the names of the resources in the AppHost.
+        var database = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlDatabase");
+        Assert.Equal("appdb", Text(database, "properties", "databaseName"));
+        var container = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:cosmosdb:SqlResourceSqlContainer");
+        Assert.Equal("items", Text(container, "properties", "containerName"));
+    });
+
+    [Theory]
+    // Names that resources of the AppHost are likely to have: the stack is named after the app.
+    [InlineData("Cosmos")]
+    // Also the name of the frontend's root component.
+    [InlineData("App")]
+    // The frontend's namespace is then Web.Web.
+    [InlineData("Web")]
+    // Also the name of the frontend's client of the API.
+    [InlineData("TodoApiClient")]
+    [InlineData("Contoso.Microsoft.System")]
+    public Task Cosmos_WithName(string name) => BuildAndPublishAsync(Cosmos, name: name);
+
+    /// <summary><c>dotnet test</c> in the app checks a round trip through the database, which is the emulator in a container.</summary>
+    [Fact]
+    public async Task Cosmos_GeneratedTestReadsAndWritesTheDatabase()
+    {
+        Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
+        await DotnetTestWorks(Cosmos, "xUnit.net", "v3");
+    }
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
