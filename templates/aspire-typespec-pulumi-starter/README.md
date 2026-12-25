@@ -16,7 +16,7 @@ A Blazor frontend and an ASP.NET Core API described with [TypeSpec](https://type
 aspire run
 ```
 
-The first build installs the npm packages, so it needs access to the npm registry.
+The first build installs the npm packages, so it needs access to the npm registry. They include `@typespec/openapi3` and the libraries it depends on, which write the API's OpenAPI document to `Spec/obj/openapi`.
 
 ## Deploy
 
@@ -42,6 +42,52 @@ Open it with `https://`. The Container Apps environment also has an Aspire dashb
 repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
 signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
 root of the repository.
+
+## Publish through API Management
+
+If you created the app with `--use-api-management`, deploying also creates an [Azure API Management](https://learn.microsoft.com/azure/api-management/api-management-key-concepts) service in the Consumption SKU, with:
+
+- an API named `todo-api` under the path `todo`, which needs no subscription key, whose operations are imported from the OpenAPI document that building the `Spec` project writes to `Spec/obj/openapi/openapi.json`;
+- a backend that points at the API's container app.
+
+`aspire run` doesn't change: API Management is only declared when publishing or deploying. The frontend calls the API directly, not through the gateway.
+
+**The gateway makes the API public.** The sample API allows anonymous calls and needs no subscription key, so anyone who knows the address can read and change its data. See [Before production](#before-production).
+
+`aspire publish` and `aspire deploy` fail unless you set who publishes the API, for example in `AppHost/appsettings.json`:
+
+```json
+"Parameters": {
+  "publisherEmail": "you@example.com",
+  "publisherName": "Your company"
+}
+```
+
+Azure sends notices about the service to the email address. The environment variables `Parameters__publisherEmail` and `Parameters__publisherName` work too. To [deploy from GitHub Actions](#deploy-from-github-actions) without them in the file, add repository variables with these two names. User secrets are not read when publishing or deploying.
+
+After a deploy, call the API through the gateway:
+
+```shell
+gateway=$(az apim list --resource-group <stack name>-shared-<environment> --query "[0].gatewayUrl" --output tsv)
+curl "$gateway/todo/todos"
+```
+
+The `Location` header of a created todo is the path on the API, `/todos/<id>`, without the gateway's `todo` prefix. A client that follows it through the gateway gets a 404 unless it adds the prefix. To change the header, edit what `ApiService/Services/TodosService.cs` returns, or add an outbound policy to the API.
+
+The gateway reads the OpenAPI document when you deploy, so deploy again after you change the spec. If you [version the spec](https://typespec.io/docs/libraries/versioning/guide/), there is a document for each version, such as `openapi.v1.json`: name the one to publish in `WithOpenApi` in `AppHost.cs`.
+
+The service is named `<stack name>-apim-gateway-<environment>`, shortened if it's longer than 50 characters, and the name must be unique across Azure. If it's taken, choose another in `AppHost.cs`:
+
+```csharp
+apim.WithAzureName(AzureNameKind.ApiManagementService, "my-unique-name");
+```
+
+A deleted API Management service is kept for 48 hours, and its name stays taken. To deploy again under the same name sooner, for example after `aspire destroy`, [purge it](https://learn.microsoft.com/azure/api-management/soft-delete):
+
+```shell
+az apim deletedservice list --query "[].{name:name, location:location}" --output table
+az apim deletedservice purge --service-name <service name> --location <location>
+```
 
 ## Change the region
 
@@ -128,3 +174,9 @@ This sends the same token for every user of the frontend. To call the API as the
 ## Before production
 
 The sample API allows anonymous calls (see [Add authentication](#add-authentication)) and keeps its data in memory, which is lost on restart and not shared between replicas.
+
+With `--use-api-management`:
+
+- The API's container app has a public address of its own, so callers can bypass the gateway and its policies. Restricting it to the gateway's IP address isn't practical in the Consumption SKU, whose outbound addresses are shared and can change. Have the API check the caller instead: a secret header or a client certificate that a gateway policy adds, or a token of the gateway's [managed identity](https://learn.microsoft.com/azure/api-management/authentication-managed-identity-policy).
+- The API in API Management needs no subscription key. To require one, set `subscriptionRequired: true` on `AddApi` in the AppHost.
+- The Consumption SKU supports neither virtual networks nor private endpoints, and the first call after a quiet period is slow. See [the tiers](https://learn.microsoft.com/azure/api-management/api-management-features).

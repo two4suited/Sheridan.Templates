@@ -16,7 +16,7 @@ A Blazor frontend that signs users in with Microsoft Entra ID and calls an ASP.N
 aspire run
 ```
 
-The first build installs the npm packages, so it needs access to the npm registry. The app starts without any setup, but every page of the frontend redirects to a Microsoft sign-in page that can't work until you follow [Sign in locally](#sign-in-locally), and the API answers `401 Unauthorized`.
+The first build installs the npm packages, so it needs access to the npm registry. Building also writes the API's OpenAPI document to `Spec/obj/openapi`. The app starts without any setup, but every page of the frontend redirects to a Microsoft sign-in page that can't work until you follow [Sign in locally](#sign-in-locally), and the API answers `401 Unauthorized`.
 
 ## Deploy
 

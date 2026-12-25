@@ -15,6 +15,9 @@
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="Sheridan.Aspire.Pulumi" Version="4.0.1" />
     <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="4.0.1" />
+  <!--#if (UseApiManagement) -->
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.ApiManagement" Version="4.0.1" />
+  <!--#endif -->
   </ItemGroup>
 
   <!-- Generates code from the TypeSpec files once, before the apps that use it are built. -->

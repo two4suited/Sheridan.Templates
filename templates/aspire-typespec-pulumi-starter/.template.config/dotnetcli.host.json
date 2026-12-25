@@ -43,6 +43,10 @@
       "longName": "no-https",
       "shortName": ""
     },
+    "UseApiManagement": {
+      "longName": "use-api-management",
+      "shortName": ""
+    },
     "TestFx": {
       "longName": "test-framework",
       "shortName": "t"
@@ -58,6 +62,7 @@
   },
   "usageExamples": [
     "--api-style controllers",
+    "--use-api-management",
     "--test-framework MSTest"
   ]
 }

@@ -128,6 +128,13 @@
       "type": "bind",
       "binding": "HostIdentifier"
     },
+    "UseApiManagement": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "_Publish the API through Azure API Management",
+      "description": "Add an Azure API Management service (Consumption) in front of the API when deploying, with its operations imported from the OpenAPI document of the TypeSpec files. Local runs don't change."
+    },
     "TestFx": {
       "type": "parameter",
       "datatype": "choice",

@@ -11,6 +11,8 @@
     <!-- The compiler writes here. This matches output-dir in tspconfig.yaml. -->
     <_TspOutput>obj\tsp</_TspOutput>
     <_TspStamp>obj\tsp.stamp</_TspStamp>
+    <!-- The OpenAPI documents. This matches the openapi3 emitter's folder in tspconfig.yaml. -->
+    <_OpenApiOutput>obj\openapi</_OpenApiOutput>
     <_LockFile>$(MSBuildProjectDirectory)/obj/tsp.lock</_LockFile>
     <_NpmStamp>node_modules\.restore-stamp</_NpmStamp>
     <!-- Lists the generated client files, so that only those are ever replaced or deleted. -->
@@ -143,11 +145,14 @@
     </ReadLinesFromFile>
     <ItemGroup>
       <_MissingFile Include="@(_ListedFile);@(_ServerFile)" Condition="!Exists('%(Identity)')" />
+      <!-- A versioned spec has a document for each version, so any name counts. -->
+      <_OpenApiFile Include="$(_OpenApiOutput)\*.json" />
     </ItemGroup>
     <PropertyGroup>
       <_MissingFiles>@(_MissingFile)</_MissingFiles>
+      <_OpenApiFiles>@(_OpenApiFile)</_OpenApiFiles>
     </PropertyGroup>
-    <Delete Condition="'$(_MissingFiles)' != '' Or !Exists('$(_GeneratedList)') Or !Exists('$(_ServerManifest)')" Files="$(_TspStamp)" />
+    <Delete Condition="'$(_MissingFiles)' != '' Or !Exists('$(_GeneratedList)') Or !Exists('$(_ServerManifest)') Or '$(_OpenApiFiles)' == ''" Files="$(_TspStamp)" />
     <OnError ExecuteTargets="UnlockCodeGeneration" />
   </Target>
 
@@ -162,7 +167,8 @@
           Inputs="@(TypeSpecFile);tspconfig.yaml;package.json;package-lock.json;$(MSBuildProjectFile)"
           Outputs="$(_TspStamp)">
     <CallTarget Targets="CheckNodeVersion" />
-    <RemoveDir Directories="$(_TspOutput)" />
+    <!-- Also the OpenAPI documents, so that a document the spec no longer produces can't be deployed. -->
+    <RemoveDir Directories="$(_TspOutput);$(_OpenApiOutput)" />
     <Exec Command="node node_modules/@typespec/compiler/cmd/tsp.js compile . --pretty false" />
 
     <ItemGroup>
@@ -202,7 +208,7 @@
       <Output TaskParameter="Lines" ItemName="_CleanFile" />
     </ReadLinesFromFile>
     <Delete Files="@(_CleanFile);@(_ServerFile);$(_ServerManifest);$(_GeneratedList);$(_TspStamp)" />
-    <RemoveDir Directories="$(_TspOutput)" />
+    <RemoveDir Directories="$(_TspOutput);$(_OpenApiOutput)" />
   </Target>
 
 </Project>

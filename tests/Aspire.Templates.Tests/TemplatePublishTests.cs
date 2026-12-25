@@ -33,6 +33,8 @@ public class TemplatePublishTests(TemplateHive hive)
     {
         ["Parameters__acme_email"] = "admin@example.com",
         ["Parameters__hostname"] = "app.example.com",
+        ["Parameters__publisherEmail"] = "api-owners@example.com",
+        ["Parameters__publisherName"] = "Example",
     };
 
     [Fact]
@@ -489,6 +491,34 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--localhost-tld")]
     public Task TypeSpec_WithOption(string option) => BuildAndPublishAsync(TypeSpec, [option]);
 
+    // The Pulumi stack is named after the app, which must not clash with the names of the API Management resources.
+    [Theory]
+    [InlineData("Apim")]
+    [InlineData("Todo-Api")]
+    public Task TypeSpec_WithApiManagement(string name) => BuildAndPublishAsync(TypeSpec, ["--use-api-management"], name: name, check: app =>
+    {
+        YamlNode Single(string type) => Assert.Single(app.Resources.Values, r => Text(r, "type") == $"azure-native:apimanagement:{type}");
+
+        var service = Single("ApiManagementService");
+        Assert.Equal("Consumption", Text(service, "properties", "sku", "name"));
+        Assert.Equal("api-owners@example.com", Text(service, "properties", "publisherEmail"));
+        Assert.Contains("${apiserviceApp.configuration.ingress.fqdn}", Text(Single("Backend"), "properties", "url"));
+
+        // The gateway calls the container app at its public address.
+        Assert.Equal("True", Text(app.Resources["apiserviceApp"], "properties", "configuration", "ingress", "external"), ignoreCase: true);
+        Assert.Contains("set-backend-service", Text(Single("ApiPolicy"), "properties", "value"), StringComparison.Ordinal);
+
+        // The API's operations come from the document built from the spec.
+        var api = Single("Api");
+        Assert.Equal("todo-api", Text(api, "properties", "apiId"));
+        Assert.Equal("False", Text(api, "properties", "subscriptionRequired"), ignoreCase: true);
+        Assert.Equal("openapi+json", Text(api, "properties", "format"));
+        var operations = JsonNode.Parse(Text(api, "properties", "value")!)!["paths"]!.AsObject()
+            .SelectMany(path => path.Value!.AsObject().Where(o => o.Value is JsonObject).Select(o => $"{o.Key} {path.Key}"))
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["delete /todos/{id}", "get /todos", "get /todos/{id}", "post /todos", "put /todos/{id}"], operations);
+    });
+
     // The frontend's namespaces are then Web.Web, or Client.Web beside the client in Client.Client.
     [Theory]
     [InlineData("Web")]
@@ -496,10 +526,15 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("App")]
     public Task TypeSpec_WithName(string name) => BuildAndPublishAsync(TypeSpec, name: name);
 
+    // minimal is the default, so this also checks an app without API Management.
     [Theory]
     [InlineData("minimal")]
     [InlineData("controllers")]
-    public Task TypeSpec_WithApiStyle(string style) => BuildAndPublishAsync(TypeSpec, ["--api-style", style]);
+    public Task TypeSpec_WithApiStyle(string style) => BuildAndPublishAsync(TypeSpec, ["--api-style", style], check: app =>
+    {
+        Assert.DoesNotContain(app.Resources.Values, r => Text(r, "type")!.StartsWith("azure-native:apimanagement:", StringComparison.Ordinal));
+        Assert.Equal("False", Text(app.Resources["apiserviceApp"], "properties", "configuration", "ingress", "external"), ignoreCase: true);
+    });
 
     [Theory]
     [InlineData("minimal")]
