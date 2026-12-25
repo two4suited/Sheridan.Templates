@@ -10,11 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
+var apiScopes = builder.Configuration.GetSection("DownstreamApis:apiservice-entra").GetSection("Scopes").Get<string[]>() ?? [];
+
 // Sign users in with Microsoft Entra ID and acquire access tokens to call the API service.
 // The AppHost provides the AzureAd section and the API's scopes from the frontend's Entra ID app registration.
 builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApp(builder.Configuration)
-    .EnableTokenAcquisitionToCallDownstreamApi([$"{builder.Configuration["AzureAd:ClientId"]}/.default"])
+    .EnableTokenAcquisitionToCallDownstreamApi(apiScopes)
     .AddInMemoryTokenCaches();
 
 builder.Services.AddCascadingAuthenticationState();
@@ -34,7 +36,6 @@ builder.Services.AddRazorComponents()
 // so that service discovery, resilience and telemetry apply. It gets the signed-in user's token.
 builder.Services.AddHttpClient("apiservice");
 
-var apiScopes = builder.Configuration.GetSection("DownstreamApis:apiservice-entra").GetSection("Scopes").Get<string[]>() ?? [];
 builder.Services.AddScoped(services => ActivatorUtilities.CreateInstance<SignedInUserTokenProvider>(services, [apiScopes]));
 
 builder.Services.AddScoped(services =>

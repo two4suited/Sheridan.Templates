@@ -217,6 +217,10 @@ public class TemplateRunTests(TemplateHive hive)
             Assert.Equal($"api://{ApiClientId}/access_as_user", (string?)frontend.Environment?["DownstreamApis__apiservice-entra__Scopes__0"]);
             Assert.Contains($"client_id={FrontendClientId}", response.Headers.Location!.Query, StringComparison.Ordinal);
 
+            // Signing in asks for a scope of the API. A scope of the frontend's own registration is refused (AADSTS650057).
+            var signInScope = template == "aspire-typespec-entra-pulumi-starter" ? "access_as_user" : ".default";
+            Assert.Contains($"api://{ApiClientId}/{signInScope}", Uri.UnescapeDataString(response.Headers.Location.Query), StringComparison.Ordinal);
+
             // API tools load the OpenAPI document without signing in.
             var api = resources.Single(r => r.Name == "apiservice");
             Assert.True(api.HttpsUrl is not null, "The API has no HTTPS address.");
