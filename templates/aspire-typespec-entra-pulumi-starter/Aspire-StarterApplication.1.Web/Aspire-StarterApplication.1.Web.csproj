@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\XmlEncodedProjectName.Client\XmlEncodedProjectName.Client.csproj" />
+    <ProjectReference Include="..\XmlEncodedProjectName.ServiceDefaults\XmlEncodedProjectName.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Identity.Web" Version="4.19.0" />
+    <!-- Microsoft.Identity.Web uses 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg). Remove this once it uses a fixed version. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+  </ItemGroup>
+
+</Project>

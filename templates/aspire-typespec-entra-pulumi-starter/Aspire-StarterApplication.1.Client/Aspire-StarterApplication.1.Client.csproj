@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Compiles the code generated from XmlEncodedProjectName.Spec. Do not add code here. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- The target below lists the files, so the default items would list them a second time. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ClientModel" Version="1.18.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\XmlEncodedProjectName.Spec\XmlEncodedProjectName.Spec.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The files don't exist until the Spec project has been built, so they are added here. -->
+  <Target Name="IncludeGeneratedCode" AfterTargets="ResolveProjectReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="**\*.cs" Exclude="bin\**;obj\**" />
+    </ItemGroup>
+  </Target>
+
+</Project>

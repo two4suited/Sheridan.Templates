@@ -18,6 +18,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Aks = "aspire-aks-pulumi-starter";
     private const string Entra = "aspire-entra-pulumi-starter";
     private const string TypeSpec = "aspire-typespec-pulumi-starter";
+    private const string TypeSpecEntra = "aspire-typespec-entra-pulumi-starter";
     private const string Empty = "aspire-pulumi-empty";
     private const string Postgres = "aspire-postgres-pulumi-starter";
     private const string ServiceBus = "aspire-servicebus-pulumi-starter";
@@ -232,6 +233,32 @@ public class TemplatePublishTests(TemplateHive hive)
         }
     });
 
+    [Fact]
+    public Task TypeSpecEntra_WithDefaults() => BuildAndPublishAsync(TypeSpecEntra, check: AssertTypeSpecEntraSettings);
+
+    [Fact]
+    public Task TypeSpecEntra_WithLocalhostTld() => BuildAndPublishAsync(TypeSpecEntra, ["--localhost-tld"], check: app =>
+    {
+        AssertTypeSpecEntraSettings(app);
+
+        // Local runs also serve the frontend at its .dev.localhost address, on the same port, so sign-in works from it too.
+        var redirectUris = ((YamlSequenceNode)app.Resources["webfrontendEntraApp"]["properties"]["web"]["redirectUris"]).Select(u => u.ToString()).ToArray();
+        var local = redirectUris.Single(u => Regex.IsMatch(u, "^https://localhost:[0-9]+/signin-oidc$"));
+        var port = new Uri(local).Port;
+        foreach (var path in new[] { "signin-oidc", "signout-callback-oidc" })
+        {
+            Assert.Contains($"https://webfrontend-testapp.dev.localhost:{port}/{path}", redirectUris);
+        }
+    });
+
+    // The template has its own _Imports.razor and Web/Program.cs.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    [InlineData("Contoso.Microsoft.System")]
+    public Task TypeSpecEntra_WithName(string name) => BuildAndPublishAsync(TypeSpecEntra, name: name, check: AssertTypeSpecEntraSettings);
+
     [Theory]
     [InlineData("--no-https")]
     [InlineData("--localhost-tld")]
@@ -287,6 +314,7 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData(Azure, "xUnit.net", "v3mtp")]
     [InlineData(Aks, "MSTest", null)]
     [InlineData(TypeSpec, "xUnit.net", "v3mtp")]
+    [InlineData(TypeSpecEntra, "xUnit.net", "v3mtp")]
     public Task DotnetTestWorks(string template, string framework, string? xunitVersion) =>
         WithAppAsync(template, "TestApp", ["--test-framework", framework, .. xunitVersion is null ? Array.Empty<string>() : ["--xunit-version", xunitVersion]], async (directory, cancellationToken) =>
         {
@@ -390,7 +418,23 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Equal("app.example.com", Text(https, "hostname"));
     }
 
-    private static void AssertEntraSettings(PublishedApp app)
+    /// <summary>
+    /// The spec asks for the scope that the AppHost declares on the API's registration, and names the scheme that the
+    /// API configures.
+    /// </summary>
+    private static void AssertTypeSpecEntraSettings(PublishedApp app) => AssertEntraSettings(app, scope =>
+    {
+        var spec = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.Spec", "main.tsp"));
+        var scheme = Regex.Match(spec, $"@useAuth\\((\\w+)<\\[\"{Regex.Escape(scope)}\"\\]>\\)");
+        Assert.True(scheme.Success, "The spec does not ask for the scope.");
+        var api = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs"));
+        Assert.Contains($"Configure<JwtBearerOptions>(\"{scheme.Groups[1].Value}\"", api, StringComparison.Ordinal);
+    });
+
+    private static void AssertEntraSettings(PublishedApp app) => AssertEntraSettings(app, scope =>
+        Assert.Contains($".RequireScope(\"{scope}\")", File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs")), StringComparison.Ordinal));
+
+    private static void AssertEntraSettings(PublishedApp app, Action<string> assertApiRequiresScope)
     {
         var environment = ((YamlSequenceNode)app.Resources["webfrontendApp"]["properties"]["template"]["containers"][0]["env"])
             .Select(e => Text(e, "name")!)
@@ -424,7 +468,7 @@ public class TemplatePublishTests(TemplateHive hive)
         var appHost = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.AppHost", "AppHost.cs"));
         var scope = Regex.Match(appHost, "WithScope\\(\"([^\"]+)\"").Groups[1].Value;
         Assert.NotEmpty(scope);
-        Assert.Contains($".RequireScope(\"{scope}\")", File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs")), StringComparison.Ordinal);
+        assertApiRequiresScope(scope);
 
         // The scope the frontend asks for starts with the API's Application ID URI.
         Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azuread:index/applicationIdentifierUri:ApplicationIdentifierUri");

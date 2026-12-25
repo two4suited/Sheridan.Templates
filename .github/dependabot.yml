@@ -17,7 +17,10 @@ updates:
         patterns: ["*"]
         exclude-patterns: ["Sheridan.Aspire.Pulumi*", "Aspire.*"]
   - package-ecosystem: npm
-    directory: /templates/aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Spec
+    # The two TypeSpec templates share these files, so they are updated together.
+    directories:
+      - /templates/aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Spec
+      - /templates/aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Spec
     schedule:
       interval: weekly
     groups:
