@@ -18,6 +18,8 @@ aspire run
 
 Local runs need no Azure account. Aspire installs the frontend's npm packages and starts the Vite dev server, so changes to the files in `frontend` show up in the browser at once. Open the `webfrontend` resource from the dashboard.
 
+The frontend uses TypeScript 7, which [`typescript-eslint`](https://typescript-eslint.io/) doesn't support yet. To lint, use a linter that doesn't need it, such as [Oxlint](https://oxc.rs/docs/guide/usage/linter), or set `typescript` in `frontend/package.json` back to `~6.0.3` and run `npm install`.
+
 ## How the frontend reaches the API
 
 The page calls `/api/...` on its own origin, so there is no CORS setup and the API is not reachable from the internet:
