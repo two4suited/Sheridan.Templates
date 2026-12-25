@@ -31,12 +31,12 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 
 | Option | Values (default first) | Templates |
 |---|---|---|
-| `--use-redis-cache` | off | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB |
-| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
-| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
+| `--use-redis-cache` | off | Azure, App Service, AKS, PostgreSQL, Service Bus, Cosmos DB |
+| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, App Service, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, App Service, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
 | `--api-style` | `minimal`, `controllers` | TypeSpec, TypeSpec with Entra ID |
 | `--ai-service` | `foundry`, `azure-openai` | AI chat |
-| `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, React, AI chat |
+| `--no-https` | off | Empty, Azure, App Service, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, React, AI chat |
 | `--localhost-tld` | off | All |
 
 With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
@@ -56,6 +56,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 
 - [`aspire-pulumi-empty`](templates/aspire-pulumi-empty): an AppHost with a Pulumi stack and an Azure Container Apps environment, and no sample app, for your own projects.
 - [`aspire-azure-pulumi-starter`](templates/aspire-azure-pulumi-starter): Blazor frontend and ASP.NET Core API on Azure Container Apps, with optional Azure Managed Redis.
+- [`aspire-appservice-pulumi-starter`](templates/aspire-appservice-pulumi-starter): The Azure starter on Azure App Service instead of Container Apps: a web app each for the frontend and the API, on one plan.
 - [`aspire-postgres-pulumi-starter`](templates/aspire-postgres-pulumi-starter): The Azure starter with the API's data in Azure Database for PostgreSQL through EF Core, and a PostgreSQL container for local runs.
 - [`aspire-servicebus-pulumi-starter`](templates/aspire-servicebus-pulumi-starter): The Azure starter with a background worker: the API sends orders through Azure Service Bus queues, the worker handles them and scales on the queue length, and the frontend shows the result. Local runs use the Service Bus emulator, with a SQL Server container.
 - [`aspire-cosmos-pulumi-starter`](templates/aspire-cosmos-pulumi-starter): The Azure starter with a to-do API that keeps its data in Azure Cosmos DB, and the Cosmos DB emulator for local runs.

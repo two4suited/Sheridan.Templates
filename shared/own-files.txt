@@ -71,6 +71,7 @@ aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/_Imports.razor
 aspire-cosmos-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-aks-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
+aspire-appservice-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs

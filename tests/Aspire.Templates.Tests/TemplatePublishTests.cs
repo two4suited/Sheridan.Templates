@@ -16,6 +16,7 @@ public class TemplatePublishTests(TemplateHive hive)
 {
     private const string Azure = "aspire-azure-pulumi-starter";
     private const string Aks = "aspire-aks-pulumi-starter";
+    private const string AppService = "aspire-appservice-pulumi-starter";
     private const string Entra = "aspire-entra-pulumi-starter";
     private const string TypeSpec = "aspire-typespec-pulumi-starter";
     private const string TypeSpecEntra = "aspire-typespec-entra-pulumi-starter";
@@ -291,6 +292,53 @@ public class TemplatePublishTests(TemplateHive hive)
             Text(r, "properties", "scope") == $"${{{accountId}.id}}" &&
             Text(r, "properties", "roleDefinitionId")!.EndsWith("/5e0bd9bd-7b93-4f28-af87-19fc36ad61bd", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public Task AppService_WithDefaults() => BuildAndPublishAsync(AppService, check: app =>
+    {
+        foreach (var type in new[] { "web:AppServicePlan", "containerregistry:Registry" })
+        {
+            Assert.Single(app.Resources, r => Text(r.Value, "type") == $"azure-native:{type}");
+        }
+
+        var plan = app.Resources.Values.Single(r => Text(r, "type") == "azure-native:web:AppServicePlan");
+        Assert.Equal("P0V3", Text(plan, "properties", "sku", "name"));
+
+        // No dashboard: the two sites of the app are the only ones.
+        Assert.Equal(2, app.Resources.Count(r => Text(r.Value, "type") == "azure-native:web:WebApp"));
+
+        foreach (var site in new[] { "apiserviceSite", "webfrontendSite" })
+        {
+            Assert.Equal("azure-native:web:WebApp", Text(app.Resources[site], "type"));
+        }
+
+        AssertAppServiceReference(app);
+    });
+
+    /// <summary>The cache is Azure Managed Redis, not a container, which App Service could not start as the AppHost declares it.</summary>
+    [Fact]
+    public Task AppService_WithRedisCache() => BuildAndPublishAsync(AppService, ["--use-redis-cache"], check: app =>
+    {
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:RedisEnterprise");
+        Assert.Contains(app.Resources, r => Text(r.Value, "type") == "azure-native:redisenterprise:AccessPolicyAssignment");
+        Assert.Equal(2, app.Resources.Count(r => Text(r.Value, "type") == "azure-native:web:WebApp"));
+    });
+
+    /// <summary>The API's address is an https one even without HTTPS locally, so the frontend has to accept that scheme.</summary>
+    [Fact]
+    public Task AppService_WithoutHttps() => WithAppAsync(AppService, "TestApp", ["--no-https"], async (directory, cancellationToken) =>
+    {
+        await BuildAsync(directory, "TestApp.slnx", cancellationToken);
+        AssertAppServiceReference(await PublishAsync(directory, cancellationToken));
+        Assert.Contains("\"https+http://apiservice\"", await File.ReadAllTextAsync(Path.Combine(directory, "TestApp.Web", "Program.cs"), cancellationToken), StringComparison.Ordinal);
+    });
+
+    // The template has its own Web/Program.cs. The frontend's namespace is then Web.Web, or the app is named like the root component.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    public Task AppService_WithName(string name) => BuildAndPublishAsync(AppService, name: name);
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
@@ -662,26 +710,31 @@ public class TemplatePublishTests(TemplateHive hive)
         {
             await BuildAsync(directory, $"{name}.slnx", cancellationToken);
 
-            var output = Path.Combine(directory, "publish-output");
-            var result = await AspireCli.RunAsync(
-                directory,
-                ["publish", "--apphost", Path.Combine($"{name}.AppHost", $"{name}.AppHost.csproj"), "--output-path", output],
-                s_buildTimeout,
-                cancellationToken,
-                s_parameters);
-            Assert.True(result.ExitCode == 0, $"'aspire publish' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
-
-            var program = Assert.Single(Directory.GetFiles(output, "Pulumi.yaml", SearchOption.AllDirectories));
-            var yaml = new YamlStream();
-            using (var reader = File.OpenText(program))
-            {
-                yaml.Load(reader);
-            }
-
-            var resources = ((YamlMappingNode)yaml.Documents[0].RootNode["resources"]).ToDictionary(r => r.Key.ToString(), r => r.Value);
-            Assert.NotEmpty(resources);
-            check?.Invoke(new PublishedApp(name, directory, resources));
+            check?.Invoke(await PublishAsync(directory, cancellationToken, name));
         });
+
+    private static async Task<PublishedApp> PublishAsync(string directory, CancellationToken cancellationToken, string name = "TestApp")
+    {
+        var output = Path.Combine(directory, "publish-output");
+        var result = await AspireCli.RunAsync(
+            directory,
+            ["publish", "--apphost", Path.Combine($"{name}.AppHost", $"{name}.AppHost.csproj"), "--output-path", output],
+            s_buildTimeout,
+            cancellationToken,
+            s_parameters);
+        Assert.True(result.ExitCode == 0, $"'aspire publish' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
+
+        var program = Assert.Single(Directory.GetFiles(output, "Pulumi.yaml", SearchOption.AllDirectories));
+        var yaml = new YamlStream();
+        using (var reader = File.OpenText(program))
+        {
+            yaml.Load(reader);
+        }
+
+        var resources = ((YamlMappingNode)yaml.Documents[0].RootNode["resources"]).ToDictionary(r => r.Key.ToString(), r => r.Value);
+        Assert.NotEmpty(resources);
+        return new PublishedApp(name, directory, resources);
+    }
 
     private async Task WithAppAsync(string template, string name, string[] options, Func<string, CancellationToken, Task> test)
     {
@@ -704,6 +757,17 @@ public class TemplatePublishTests(TemplateHive hive)
     {
         var result = await AspireCli.RunDotnetAsync(directory, ["build", project, "-warnaserror"], s_buildTimeout, cancellationToken);
         Assert.True(result.ExitCode == 0, $"'dotnet build' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
+    }
+
+    /// <summary>The frontend is told where the API's web app is, under both schemes service discovery may ask for.</summary>
+    private static void AssertAppServiceReference(PublishedApp app)
+    {
+        var settings = ((YamlSequenceNode)((YamlMappingNode)((YamlMappingNode)((YamlMappingNode)app.Resources["webfrontendSite"])["properties"])["siteConfig"])["appSettings"])
+            .ToDictionary(setting => Text(setting, "name")!, setting => Text(setting, "value"));
+        var api = $"https://{Text(app.Resources["apiserviceSite"], "properties", "name")}.azurewebsites.net";
+
+        Assert.Equal(api, settings["services__apiservice__https__0"]);
+        Assert.Equal(api, settings["services__apiservice__http__0"]);
     }
 
     private static string? Text(YamlNode node, params string[] path)
