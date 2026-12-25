@@ -13,11 +13,11 @@
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <!-- Aspire.Hosting uses 18.1.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h). Remove this once it uses a fixed version. -->
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
-    <PackageReference Include="Sheridan.Aspire.Pulumi" Version="4.0.1" />
-    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="4.0.1" />
-    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.PostgreSQL" Version="4.0.1" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi" Version="5.0.0" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="5.0.0" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.PostgreSQL" Version="5.0.0" />
   <!--#if (UseRedisCache) -->
-    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.Redis" Version="4.0.1" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.Redis" Version="5.0.0" />
   <!--#endif -->
   </ItemGroup>
 </Project>

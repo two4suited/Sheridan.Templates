@@ -34,8 +34,6 @@ The `AppHost` project declares the resources in `AppHost.cs`: the Pulumi stack, 
 
 The frontend calls the API at `https://<API site>.azurewebsites.net`. A deployed app has no Aspire dashboard; [see below](#the-aspire-dashboard).
 
-`aspire publish` and `aspire deploy` warn that the entrypoint and command-line arguments of `apiservice` and `webfrontend` are ignored. The warning is harmless here: neither project sets any ([package issue](https://github.com/two4suited/Sheridan.Aspire.Pulumi/issues/543)).
-
 ### Before the first deploy
 
 Web app and container registry names have to be unique in all of Azure, and they are made from the stack's name, so someone else may already have yours. Add something of your own to them in `AppHost.cs`:
@@ -74,7 +72,7 @@ The sites share the plan's memory, so a small size may not be enough.
 
 ## The Aspire dashboard
 
-The template sets `.WithDashboard(false)` on the environment, because with `Sheridan.Aspire.Pulumi` 4.0.1 the deployed dashboard probably shows no telemetry: it is missing parts of what the official Aspire integration sets up ([issue 590](https://github.com/two4suited/Sheridan.Aspire.Pulumi/issues/590)). This has not been tried in Azure. Each web app's **Log stream** page in the Azure portal is another way to read its logs.
+The template sets `.WithDashboard(false)` on the environment, so each app is a plain container web app. Without it, `Sheridan.Aspire.Pulumi` deploys an Aspire dashboard and adds a telemetry sidecar to each app, and the deployer must be able to assign `Website Contributor` ([package README](https://github.com/two4suited/Sheridan.Aspire.Pulumi/blob/main/src/Sheridan.Aspire.Pulumi.Azure.AppService/README.md)). Signing in to that dashboard has not been tried. Each web app's **Log stream** page in the Azure portal is another way to read its logs.
 
 If you remove `.WithDashboard(false)` to try it, **check at once who can open it**. The dashboard's own sign-in is turned off, so only App Service stands between it and the internet. If that lets a visitor in, anyone with the address can read your app's logs, traces and configuration, which can hold secrets. Open the dashboard's address in a private window: you should be asked to sign in. If you aren't, put `.WithDashboard(false)` back and deploy again.
 

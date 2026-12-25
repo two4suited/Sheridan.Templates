@@ -83,16 +83,11 @@ vault.AddSecret("Weather--ApiKey", builder.AddParameter("weather-api-key", secre
 
 The API then has it as `builder.Configuration["Weather:ApiKey"]`. Give the value with the `Parameters__weather_api_key` environment variable or the prompt of `aspire deploy`.
 
-The API reads the vault only when it starts, and a deploy that changes nothing but a secret's value doesn't restart it. Restart its active revision yourself:
-
-```shell
-az containerapp revision list --name apiservice --resource-group <stack name>-shared-<environment> --query "[?properties.active].name" --output tsv
-az containerapp revision restart --name apiservice --resource-group <stack name>-shared-<environment> --revision <revision name>
-```
+`aspire deploy` saves the value it used, in plain text under `~/.aspire/deployments`, and the saved value wins over the environment variable. To change a secret, deploy with `aspire deploy --clear-cache`, which asks for or reads every value again. Each deploy starts a new revision of the API, which reads the vault when it starts.
 
 The apps of the environment share one managed identity, and it is that identity that may read the vault. The API is the only app that is given the vault, but the frontend, which is open to the internet, can read every secret in it too if someone gets to run code there.
 
-Pulumi deletes a secret through the vault itself, which the closed vault refuses with 403 ([Sheridan.Aspire.Pulumi#573](https://github.com/two4suited/Sheridan.Aspire.Pulumi/issues/573)). The `ConfigureInfrastructure` call in `AppHost.cs` marks the secrets as deleted with the vault, so `aspire destroy` works. It doesn't help while the vault stays: removing or renaming an `AddSecret` still fails with 403 on a later deploy, so keep the declaration once it is deployed.
+`aspire destroy` deletes the secrets together with the vault. Removing or renaming an `AddSecret` while the vault stays deletes that secret through the vault itself, which the closed vault refuses with 403, so keep the declaration once it is deployed.
 
 Azure keeps a deleted Key Vault for some time and holds on to its name. After `aspire destroy`, purge the vault (`az keyvault purge --name <vault name>`) before you deploy the same environment again.
 
