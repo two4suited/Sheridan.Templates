@@ -53,11 +53,8 @@ aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/Ma
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/MainLayout.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
-<<<<<<< HEAD
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
-=======
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor.css
->>>>>>> d1bdb50 (Add a secured TypeSpec template: a TypeSpec-first API with Entra ID sign-in)
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor.css
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Pages/Error.razor
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Pages/Error.razor
@@ -78,9 +75,6 @@ aspire-entra-pulumi-starter/Aspire-StarterApplication.1.Web/appsettings.Developm
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.Web/appsettings.Development.json
 aspire-entra-pulumi-starter/Aspire-StarterApplication.1.slnx
 aspire-pulumi-empty/Aspire-StarterApplication.1.slnx
-<<<<<<< HEAD
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.slnx
-=======
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.slnx
->>>>>>> d1bdb50 (Add a secured TypeSpec template: a TypeSpec-first API with Entra ID sign-in)
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.slnx

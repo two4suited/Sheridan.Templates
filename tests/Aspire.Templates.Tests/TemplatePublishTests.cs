@@ -256,6 +256,7 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("Web")]
     [InlineData("Client")]
     [InlineData("App")]
+    [InlineData("Contoso.Microsoft.System")]
     public Task TypeSpecEntra_WithName(string name) => BuildAndPublishAsync(TypeSpecEntra, name: name, check: AssertTypeSpecEntraSettings);
 
     [Theory]
