@@ -46,7 +46,7 @@ public class TemplateRunTests(TemplateHive hive)
             Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         }
 
-        await RunAppAsync(template, useRedisCache: false);
+        await RunAppAsync(template, []);
     }
 
     /// <summary>
@@ -60,8 +60,15 @@ public class TemplateRunTests(TemplateHive hive)
     public async Task TemplateWithRedisCacheRunsWithoutErrors(string template)
     {
         Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
-        await RunAppAsync(template, useRedisCache: true);
+        await RunAppAsync(template, ["--use-redis-cache"]);
     }
+
+    /// <summary>
+    /// Without HTTPS the AppHost has only the <c>http</c> profile, which Aspire refuses to start unless the profile allows it.
+    /// The empty template is enough: the profile is the same in every template.
+    /// </summary>
+    [Fact]
+    public Task AppWithoutHttpsRunsWithoutErrors() => RunAppAsync("aspire-pulumi-empty", ["--no-https"]);
 
     /// <summary>
     /// <c>aspire run</c> builds the AppHost and then, with <c>-mt</c>, each project. The other tests turn off the MSBuild
@@ -101,7 +108,7 @@ public class TemplateRunTests(TemplateHive hive)
         }
     }
 
-    private async Task RunAppAsync(string template, bool useRedisCache)
+    private async Task RunAppAsync(string template, string[] options)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var output = TestContext.Current.TestOutputHelper!;
@@ -111,9 +118,9 @@ public class TemplateRunTests(TemplateHive hive)
 
         try
         {
-            if (useRedisCache)
+            if (options.Length > 0)
             {
-                await hive.CreateAppAsync(template, "TestApp", projectDirectory, ["--use-redis-cache"], cancellationToken);
+                await hive.CreateAppAsync(template, "TestApp", projectDirectory, options, cancellationToken);
             }
             else
             {

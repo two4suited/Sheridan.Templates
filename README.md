@@ -86,7 +86,7 @@ A test fails when a copy differs.
 
 [`tests/Aspire.Templates.Tests`](tests/Aspire.Templates.Tests) verifies every template under [`templates`](templates):
 
-- **Run:** creates an app with `aspire new --template-path` (or `dotnet new`, for the apps with a Redis cache), checks that its `.slnx` solution lists every project, starts it with `aspire run`, checks that all resources reach a running and healthy state without logging errors, and opens its pages.
+- **Run:** creates an app with `aspire new --template-path` (or `dotnet new`, for the apps with a Redis cache or without HTTPS), checks that its `.slnx` solution lists every project, starts it with `aspire run`, checks that all resources reach a running and healthy state without logging errors, and opens its pages.
 - **Publish:** creates apps with `dotnet new` for the options of the templates and for different names, builds them with warnings as errors, and checks the Pulumi program that `aspire publish` writes. Nothing is deployed.
 - **Test projects:** runs `dotnet test` in an app for each test framework.
 
