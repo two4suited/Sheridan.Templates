@@ -41,7 +41,7 @@ public class TemplateRunTests(TemplateHive hive)
     public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
     {
         // The databases, the storage and the Service Bus emulator of these templates are containers in local runs.
-        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter" or "aspire-cosmos-pulumi-starter" or "aspire-multistack-pulumi-starter")
+        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter" or "aspire-cosmos-pulumi-starter" or "aspire-multistack-pulumi-starter" or "aspire-private-network-pulumi-starter")
         {
             Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         }
