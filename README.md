@@ -9,7 +9,7 @@ You need:
 - .NET 11 SDK
 - [Aspire CLI](https://aspire.dev/get-started/install-cli/)
 - A trusted development certificate: `dotnet dev-certs https --trust`
-- For the TypeSpec templates: Node.js 22 or later, with npm
+- For the TypeSpec and React templates: Node.js 22.12 or later, with npm
 - For the PostgreSQL, Service Bus and Cosmos DB templates, and for local runs with a Redis cache: Docker or Podman
 - To deploy: the Pulumi CLI (`pulumi login`), the Azure CLI (`az login`), Docker or Podman, and an Azure subscription. Each template's README lists anything more.
 
@@ -32,10 +32,10 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | Option | Values (default first) | Templates |
 |---|---|---|
 | `--use-redis-cache` | off | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB |
-| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID |
-| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID |
+| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React |
 | `--api-style` | `minimal`, `controllers` | TypeSpec, TypeSpec with Entra ID |
-| `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec |
+| `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, React |
 | `--localhost-tld` | off | All |
 
 With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
@@ -62,6 +62,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-entra-pulumi-starter`](templates/aspire-entra-pulumi-starter): The Azure starter secured with Microsoft Entra ID; users sign in to the Blazor frontend, which calls the API with a JWT access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
 - [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (minimal APIs or controllers) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
 - [`aspire-typespec-entra-pulumi-starter`](templates/aspire-typespec-entra-pulumi-starter): The TypeSpec starter secured with Microsoft Entra ID. The spec requires a scope on the API, users sign in to the Blazor frontend, and the generated client calls the API with their access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-typespec-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
+- [`aspire-react-pulumi-starter`](templates/aspire-react-pulumi-starter): A React (Vite, TypeScript) frontend and an ASP.NET Core API on Azure Container Apps. The deployed frontend is a YARP container that serves the built files and forwards `/api` to the API. Needs Node.js 22.12 or later.
 
 Every template creates a `.slnx` solution that lists the app's projects. Each app also has a [GitHub Actions workflow](shared/.github/workflows/deploy.yml) that you start by hand to run `aspire deploy`; the comments at its top list the setup.
 
@@ -83,7 +84,7 @@ A test fails when a copy differs.
 - **Publish:** creates apps with `dotnet new` for the options of the templates and for different names, builds them with warnings as errors, and checks the Pulumi program that `aspire publish` writes. Nothing is deployed.
 - **Test projects:** runs `dotnet test` in an app for each test framework.
 
-Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), for the TypeSpec templates, Node.js 22 or later, and, for the apps with a database, Service Bus or a Redis cache, Docker. Without Docker those tests are skipped.
+Prerequisites: the [Aspire CLI](https://aspire.dev/get-started/install-cli/) on the `PATH` (or set `ASPIRE_CLI_PATH`), the .NET 11 SDK, a trusted development certificate (`dotnet dev-certs https --trust`), for the TypeSpec and React templates, Node.js 22.12 or later, and, for the apps with a database, Service Bus or a Redis cache, Docker. Without Docker those tests are skipped.
 
 ```shell
 dotnet test --project tests/Aspire.Templates.Tests

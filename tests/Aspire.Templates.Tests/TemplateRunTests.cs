@@ -178,6 +178,12 @@ public class TemplateRunTests(TemplateHive hive)
 
     private static async Task AssertPagesWorkAsync(string template, IReadOnlyList<ResourceStatus> resources, CancellationToken cancellationToken)
     {
+        if (template == "aspire-react-pulumi-starter")
+        {
+            await AssertReactPagesWorkAsync(resources, cancellationToken);
+            return;
+        }
+
         var frontend = resources.Single(r => r.Name == "webfrontend");
         Assert.True(frontend.HttpsUrl is not null, "The frontend has no HTTPS address.");
 
@@ -248,6 +254,20 @@ public class TemplateRunTests(TemplateHive hive)
             Assert.True(stopwatch.Elapsed < TimeSpan.FromMinutes(1), $"The order was not processed:{Environment.NewLine}{page}");
             await Task.Delay(s_pollInterval, cancellationToken);
         }
+    }
+
+    /// <summary>The Vite dev server serves the page over HTTP, and forwards the data requests of the page to the API.</summary>
+    private static async Task AssertReactPagesWorkAsync(IReadOnlyList<ResourceStatus> resources, CancellationToken cancellationToken)
+    {
+        var frontend = resources.Single(r => r.Name == "webfrontend");
+        Assert.True(frontend.HttpUrl is not null, "The frontend has no HTTP address.");
+
+        using var client = new HttpClient { BaseAddress = new Uri(frontend.HttpUrl), Timeout = TimeSpan.FromSeconds(60) };
+
+        // The page is rendered in the browser, so check that its script compiles and that the API answers through it.
+        Assert.Contains("<div id=\"root\">", await client.GetStringAsync("/", cancellationToken), StringComparison.Ordinal);
+        Assert.Contains("/api/weatherforecast", await client.GetStringAsync("/src/App.tsx", cancellationToken), StringComparison.Ordinal);
+        Assert.Contains("\"temperatureC\"", await client.GetStringAsync("/api/weatherforecast", cancellationToken), StringComparison.Ordinal);
     }
 
     private static string ResolveAppHost(string projectDirectory)
@@ -345,7 +365,8 @@ public class TemplateRunTests(TemplateHive hive)
                 (string?)r["healthStatus"],
                 (int?)r["exitCode"],
                 (r["urls"] as JsonArray)?.OfType<JsonObject>().Select(u => (string?)u["url"]).FirstOrDefault(u => u?.StartsWith("https://", StringComparison.Ordinal) == true),
-                r["environment"] as JsonObject))
+                r["environment"] as JsonObject,
+                (r["urls"] as JsonArray)?.OfType<JsonObject>().Select(u => (string?)u["url"]).FirstOrDefault(u => u?.StartsWith("http://localhost:", StringComparison.Ordinal) == true)))
             .ToArray();
     }
 
@@ -404,7 +425,7 @@ public class TemplateRunTests(TemplateHive hive)
     private static string Format(IEnumerable<ResourceStatus> resources) =>
         string.Join(Environment.NewLine, resources.Select(r => $"  {r}"));
 
-    private sealed record ResourceStatus(string Name, string? State, string? HealthStatus, int? ExitCode, string? HttpsUrl, JsonObject? Environment)
+    private sealed record ResourceStatus(string Name, string? State, string? HealthStatus, int? ExitCode, string? HttpsUrl, JsonObject? Environment, string? HttpUrl)
     {
         private bool HasExited => State is "Exited" or "Finished";
 

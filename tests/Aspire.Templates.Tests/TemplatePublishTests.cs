@@ -23,6 +23,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Postgres = "aspire-postgres-pulumi-starter";
     private const string ServiceBus = "aspire-servicebus-pulumi-starter";
     private const string Cosmos = "aspire-cosmos-pulumi-starter";
+    private const string React = "aspire-react-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -157,6 +158,36 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         await DotnetTestWorks(Cosmos, "xUnit.net", "v3");
     }
+
+    [Fact]
+    public Task React_WithDefaults() => BuildAndPublishAsync(React, check: app =>
+    {
+        foreach (var (name, external) in new[] { ("apiservice", "false"), ("webfrontend", "true") })
+        {
+            var resource = app.Resources[$"{name}App"];
+            Assert.Equal("azure-native:app:ContainerApp", Text(resource, "type"));
+            Assert.Equal(external, Text(resource, "properties", "configuration", "ingress", "external"));
+            // Built and pushed to the environment's registry.
+            var image = Text(resource["properties"]["template"]["containers"][0], "image");
+            Assert.StartsWith($"${{envRegistry.loginServer}}/{name}:", image, StringComparison.Ordinal);
+        }
+
+        // The deployed frontend forwards /api to the API, as the Vite dev server does in local runs.
+        var settings = ((YamlSequenceNode)app.Resources["webfrontendApp"]["properties"]["template"]["containers"][0]["env"])
+            .ToDictionary(e => Text(e, "name")!, e => Text(e, "value"));
+        Assert.Equal("/api/{**catch-all}", settings["REVERSEPROXY__ROUTES__api__MATCH__PATH"]);
+        Assert.Equal("https+http://apiservice", settings["REVERSEPROXY__CLUSTERS__api__DESTINATIONS__destination1__ADDRESS"]);
+        Assert.Equal("https://apiservice.internal.${env.defaultDomain}", settings["services__apiservice__https__0"]);
+    });
+
+    /// <summary>The name of the frontend's folder, which its resource must not have.</summary>
+    [Fact]
+    public Task React_WithName() => BuildAndPublishAsync(React, name: "Frontend");
+
+    [Theory]
+    [InlineData("--no-https")]
+    [InlineData("--localhost-tld")]
+    public Task React_WithOption(string option) => BuildAndPublishAsync(React, [option]);
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
@@ -358,6 +389,7 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData(Aks, "MSTest", null)]
     [InlineData(TypeSpec, "xUnit.net", "v3mtp")]
     [InlineData(TypeSpecEntra, "xUnit.net", "v3mtp")]
+    [InlineData(React, "xUnit.net", "v3")]
     public Task DotnetTestWorks(string template, string framework, string? xunitVersion) =>
         WithAppAsync(template, "TestApp", ["--test-framework", framework, .. xunitVersion is null ? Array.Empty<string>() : ["--xunit-version", xunitVersion]], async (directory, cancellationToken) =>
         {

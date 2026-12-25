@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The checks to run before merging: the template tests. Needs the .NET 11 SDK, the Aspire CLI,
-# Node.js 22 or later, a trusted development certificate and Docker.
+# Node.js 22.12 or later, a trusted development certificate and Docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 command -v aspire >/dev/null || [ -n "${ASPIRE_CLI_PATH:-}" ] || { echo "Install the Aspire CLI first: https://aspire.dev/get-started/install-cli/" >&2; exit 1; }
-node -e 'process.exit(+process.versions.node.split(".")[0] >= 22 ? 0 : 1)' 2>/dev/null || { echo "Install Node.js 22 or later first." >&2; exit 1; }
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)' 2>/dev/null || { echo "Install Node.js 22.12 or later first." >&2; exit 1; }
 # Without Docker the tests of the apps with a Redis cache are skipped, which must not look like a pass.
 docker info >/dev/null 2>&1 || { echo "Start Docker first." >&2; exit 1; }
 
