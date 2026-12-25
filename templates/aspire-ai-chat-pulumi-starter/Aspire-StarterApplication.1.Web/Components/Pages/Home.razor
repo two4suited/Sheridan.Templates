@@ -1,0 +1,183 @@
+@page "/"
+@rendermode InteractiveServer
+@using global::System.ClientModel
+@using global::Microsoft.Extensions.AI
+@implements IDisposable
+@inject IServiceProvider Services
+@inject ILogger<Home> Logger
+
+<PageTitle>Chat</PageTitle>
+
+<h1>Chat</h1>
+
+@if (_client is null)
+{
+    <div class="alert alert-info">
+        <h2 class="h5">No model is configured</h2>
+        <p>
+            The app runs, but it has no model to answer with. Local runs create nothing in Azure, so give the AppHost a
+            connection string named <code>chat</code>, and restart it. You also see this when the connection string is
+            malformed or misses a part.
+        </p>
+        <pre>dotnet user-secrets set ConnectionStrings:chat "&lt;connection string&gt;" --project Aspire-StarterApplication.1.AppHost</pre>
+        <ul>
+            <li>Foundry Local: <code>Endpoint=http://localhost:&lt;port&gt;/v1/;Key=unused;Model=&lt;model ID&gt;</code></li>
+            <li>A model deployed to Azure: <code>Endpoint=https://&lt;account&gt;.openai.azure.com/;Deployment=chat</code></li>
+        </ul>
+        <p class="mb-0">The app's README has the steps. A deployed app gets its model from the deployment.</p>
+    </div>
+}
+else
+{
+    <div class="messages" aria-live="polite">
+        @foreach (var message in _messages)
+        {
+            <div class="message @(message.Role == ChatRole.User ? "user" : "assistant")">@message.Text</div>
+        }
+        @if (_answer is not null)
+        {
+            <div class="message assistant">@(_answer.Length > 0 ? _answer : "…")</div>
+        }
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@_error</div>
+    }
+
+    <form class="input-group" @onsubmit="SendAsync">
+        <input class="form-control" aria-label="Message" placeholder="Ask something" autocomplete="off" maxlength="@MaxInputLength"
+               @bind="_input" @bind:event="oninput" disabled="@(!RendererInfo.IsInteractive)" />
+        <button type="submit" class="btn btn-primary" disabled="@(!RendererInfo.IsInteractive || _answer is not null)">Send</button>
+    </form>
+}
+
+@code {
+    private const string Instructions = "You are a helpful assistant. Answer briefly, in plain text.";
+
+    // Every answer costs money, and the model allows a limited number of tokens a minute. These limit both.
+    private const int MaxInputLength = 4000; // characters in one question
+    private const int MaxHistoryLength = 12000; // characters of earlier questions and answers sent along
+    private const int MaxOutputTokens = 1000; // tokens in one answer
+
+    // The conversation of this browser tab. Reloading the page starts a new one.
+    private readonly List<ChatMessage> _messages = [];
+    private readonly CancellationTokenSource _leaving = new();
+
+    private IChatClient? _client;
+    private string? _input;
+    private string? _answer;
+    private string? _error;
+
+    protected override void OnInitialized() => _client = Services.GetService<IChatClient>();
+
+    private async Task SendAsync()
+    {
+        if (_client is null || _answer is not null || string.IsNullOrWhiteSpace(_input))
+        {
+            return;
+        }
+
+        // The input's maxlength only limits well-behaved browsers.
+        if (_input.Length > MaxInputLength)
+        {
+            _error = $"A question can have at most {MaxInputLength} characters.";
+            return;
+        }
+
+        var question = new ChatMessage(ChatRole.User, _input);
+        ChatMessage[] conversation = [new(ChatRole.System, Instructions), .. RecentMessages(), question];
+        _messages.Add(question);
+        _input = "";
+        _answer = "";
+        _error = null;
+
+        try
+        {
+            ChatFinishReason? finished = null;
+            var options = new ChatOptions { MaxOutputTokens = MaxOutputTokens };
+            await foreach (var update in _client.GetStreamingResponseAsync(conversation, options, _leaving.Token))
+            {
+                _answer += update.Text;
+                finished = update.FinishReason ?? finished;
+                await InvokeAsync(StateHasChanged);
+            }
+
+            if (finished == ChatFinishReason.ContentFilter)
+            {
+                Unanswered(question, "The content filter blocked the answer. Ask in other words.");
+            }
+            else if (string.IsNullOrWhiteSpace(_answer))
+            {
+                Unanswered(question, "The model gave an empty answer. Try again, or ask in other words.");
+            }
+            else
+            {
+                if (finished == ChatFinishReason.Length)
+                {
+                    _answer += " … (The answer was cut off at the length limit.)";
+                }
+
+                _messages.Add(new ChatMessage(ChatRole.Assistant, _answer));
+            }
+        }
+        catch (OperationCanceledException) when (_leaving.IsCancellationRequested)
+        {
+        }
+        catch (ClientResultException ex) when (ex.Status == 429)
+        {
+            Logger.LogWarning(ex, "The model's rate limit was reached.");
+            Unanswered(question, "The model's rate limit was reached. Wait a minute, then send the question again.");
+        }
+        catch (ClientResultException ex) when (ex.Status == 400 && ex.Message.Contains("content_filter", StringComparison.Ordinal))
+        {
+            Logger.LogWarning(ex, "The content filter blocked a question.");
+            Unanswered(question, "The content filter blocked the question. Ask in other words.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "The model did not answer.");
+            Unanswered(question, "The model did not answer. The app's logs say why.");
+        }
+        finally
+        {
+            _answer = null;
+        }
+    }
+
+    // The latest questions with their answers that fit in the limit. Older ones are still shown, but not sent.
+    private IEnumerable<ChatMessage> RecentMessages()
+    {
+        var start = _messages.Count;
+        var length = 0;
+        while (start >= 2)
+        {
+            length += _messages[start - 2].Text.Length + _messages[start - 1].Text.Length;
+            if (length > MaxHistoryLength)
+            {
+                break;
+            }
+
+            start -= 2;
+        }
+
+        return _messages.Skip(start);
+    }
+
+    // Takes the question out of the conversation, and puts it back in the input unless something new was typed there.
+    private void Unanswered(ChatMessage question, string error)
+    {
+        _error = error;
+        _messages.Remove(question);
+        if (string.IsNullOrEmpty(_input))
+        {
+            _input = question.Text;
+        }
+    }
+
+    public void Dispose()
+    {
+        _leaving.Cancel();
+        _leaving.Dispose();
+    }
+}

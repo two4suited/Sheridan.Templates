@@ -24,6 +24,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string ServiceBus = "aspire-servicebus-pulumi-starter";
     private const string Cosmos = "aspire-cosmos-pulumi-starter";
     private const string React = "aspire-react-pulumi-starter";
+    private const string AiChat = "aspire-ai-chat-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -188,6 +189,108 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("--no-https")]
     [InlineData("--localhost-tld")]
     public Task React_WithOption(string option) => BuildAndPublishAsync(React, [option]);
+
+    [Fact]
+    public Task AiChat_WithDefaults() => BuildAndPublishAsync(AiChat, check: app => AssertModel(app, "AIServices"));
+
+    [Fact]
+    public Task AiChat_WithAzureOpenAI() => BuildAndPublishAsync(AiChat, ["--ai-service", "azure-openai"], check: app => AssertModel(app, "OpenAI"));
+
+    /// <summary>The stack is named after the app, so no resource of the AppHost may have a name an app is likely to have.</summary>
+    [Theory]
+    [InlineData("Chat", "foundry", "AIServices")]
+    [InlineData("Foundry", "foundry", "AIServices")]
+    [InlineData("openai", "azure-openai", "OpenAI")]
+    [InlineData("Web", "foundry", "AIServices")]
+    [InlineData("Client", "foundry", "AIServices")]
+    [InlineData("App", "foundry", "AIServices")]
+    [InlineData("Contoso.Microsoft.System", "foundry", "AIServices")]
+    public Task AiChat_WithName(string name, string service, string kind) =>
+        BuildAndPublishAsync(AiChat, ["--ai-service", service], name, app => AssertModel(app, kind));
+
+    /// <summary>The page shows how to set the model, unless the connection string has all its parts.</summary>
+    [Fact]
+    public Task AiChat_PageFollowsTheConnectionString() => WithAppAsync(AiChat, "TestApp", [], async (directory, cancellationToken) =>
+    {
+        await BuildAsync(directory, Path.Combine("TestApp.Web", "TestApp.Web.csproj"), cancellationToken);
+
+        (string ConnectionString, bool HasModel)[] cases =
+        [
+            ("", false),
+            ("not a connection string", false),
+            ("Endpoint=https://example.openai.azure.com/", false),
+            ("Deployment=chat", false),
+            ("Endpoint=example;Deployment=chat", false),
+            ("Endpoint=http://localhost:1/v1/;Key=unused", false),
+            ("Endpoint=https://example.openai.azure.com/;Deployment=chat", true),
+            ("Endpoint=https://example.cognitiveservices.azure.com/;EndpointAIInference=https://example.services.ai.azure.com/models;Deployment=chat", true),
+            ("Endpoint=http://localhost:1/v1/;Key=unused;Model=some-model", true),
+        ];
+        foreach (var (connectionString, hasModel) in cases)
+        {
+            var page = await GetHomePageAsync(Path.Combine(directory, "TestApp.Web"), connectionString, cancellationToken);
+            Assert.True(hasModel == page.Contains("aria-label=\"Message\"", StringComparison.Ordinal), $"Connection string '{connectionString}':{Environment.NewLine}{page}");
+            Assert.True(hasModel != page.Contains("No model is configured", StringComparison.Ordinal), $"Connection string '{connectionString}':{Environment.NewLine}{page}");
+        }
+    });
+
+    private static async Task<string> GetHomePageAsync(string web, string connectionString, CancellationToken cancellationToken)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        using var process = new AspireCli.CliProcess("dotnet", web, ["run", "--no-build", "--no-launch-profile"], new Dictionary<string, string>
+        {
+            ["ASPNETCORE_ENVIRONMENT"] = "Development",
+            ["HTTP_PORTS"] = port.ToString(CultureInfo.InvariantCulture),
+            ["ConnectionStrings__chat"] = connectionString,
+        });
+        using var http = new HttpClient();
+
+        var deadline = DateTime.UtcNow.AddMinutes(2);
+        while (true)
+        {
+            try
+            {
+                return await http.GetStringAsync($"http://127.0.0.1:{port}/", cancellationToken);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode is null && !process.HasExited && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>The account without keys, the model on it, the frontend's connection to it, and the role that lets the app's identity call it.</summary>
+    private static void AssertModel(PublishedApp app, string kind)
+    {
+        var (accountId, account) = Assert.Single(app.Resources, r => Text(r.Value, "type") == "azure-native:cognitiveservices:Account");
+        Assert.Equal(kind, Text(account, "properties", "kind"));
+        Assert.Equal("true", Text(account, "properties", "properties", "disableLocalAuth"), ignoreCase: true);
+
+        var deployment = Assert.Single(app.Resources.Values, r => Text(r, "type") == "azure-native:cognitiveservices:Deployment");
+        Assert.Equal("chat", Text(deployment, "properties", "deploymentName"));
+        Assert.Equal("gpt-5.4-mini", Text(deployment, "properties", "properties", "model", "name"));
+        Assert.Equal("2026-03-17", Text(deployment, "properties", "properties", "model", "version"));
+        Assert.Equal("OpenAI", Text(deployment, "properties", "properties", "model", "format"));
+        Assert.Equal("GlobalStandard", Text(deployment, "properties", "sku", "name"));
+        Assert.Equal("10", Text(deployment, "properties", "sku", "capacity"));
+
+        // The frontend refers to the deployment as "chat". The connection string itself contains the account's endpoint,
+        // so it is only added while deploying.
+        var environment = (YamlSequenceNode)app.Resources["webfrontendApp"]["properties"]["template"]["containers"][0]["env"];
+        var model = Assert.Single(environment, e => Text(e, "name") == "CHAT_MODELNAME");
+        Assert.Equal("chat", Text(model, "value"));
+
+        // Cognitive Services OpenAI User.
+        Assert.Contains(app.Resources.Values, r =>
+            Text(r, "type") == "azure-native:authorization:RoleAssignment" &&
+            Text(r, "properties", "principalId") == "${envIdentity.principalId}" &&
+            Text(r, "properties", "scope") == $"${{{accountId}.id}}" &&
+            Text(r, "properties", "roleDefinitionId")!.EndsWith("/5e0bd9bd-7b93-4f28-af87-19fc36ad61bd", StringComparison.Ordinal));
+    }
 
     [Fact]
     public Task Azure_WithDefaults() => BuildAndPublishAsync(Azure);
@@ -427,7 +530,8 @@ public class TemplatePublishTests(TemplateHive hive)
             .Where(line => line.Contains("Include=\"Aspire.", StringComparison.Ordinal) && line.Contains("Version=", StringComparison.Ordinal))
             .ToArray();
         Assert.NotEmpty(references);
-        Assert.All(references, line => Assert.Contains($" Version=\"{version}\"", line, StringComparison.Ordinal));
+        // Some integrations, such as those for AI, are only released as previews of a version.
+        Assert.All(references, line => Assert.Matches($" Version=\"{Regex.Escape(version)}(-preview[.0-9]+)?\"", line));
     }
 
     public static TheoryData<string> AllTemplates() => new(Templates.Names);

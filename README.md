@@ -32,10 +32,11 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | Option | Values (default first) | Templates |
 |---|---|---|
 | `--use-redis-cache` | off | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB |
-| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React |
-| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React |
+| `--test-framework`, `-t` | `None`, `MSTest`, `NUnit`, `xUnit.net` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
+| `--xunit-version`, with `--test-framework xUnit.net` | `v2`, `v3`, `v3mtp` | Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, TypeSpec with Entra ID, React, AI chat |
 | `--api-style` | `minimal`, `controllers` | TypeSpec, TypeSpec with Entra ID |
-| `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, React |
+| `--ai-service` | `foundry`, `azure-openai` | AI chat |
+| `--no-https` | off | Empty, Azure, AKS, PostgreSQL, Service Bus, Cosmos DB, TypeSpec, React, AI chat |
 | `--localhost-tld` | off | All |
 
 With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
@@ -63,6 +64,7 @@ All templates provision Azure with [`Sheridan.Aspire.Pulumi`](https://github.com
 - [`aspire-typespec-pulumi-starter`](templates/aspire-typespec-pulumi-starter): The Azure starter with a TypeSpec-first API. The server code is generated with [`Sheridan.Typespec.Aspnet`](https://github.com/two4suited/Sheridan.Typespec.Aspnet) (minimal APIs or controllers) and the Blazor frontend uses a generated C# client. Building needs Node.js 22 or later.
 - [`aspire-typespec-entra-pulumi-starter`](templates/aspire-typespec-entra-pulumi-starter): The TypeSpec starter secured with Microsoft Entra ID. The spec requires a scope on the API, users sign in to the Blazor frontend, and the generated client calls the API with their access token. Pulumi creates the Entra app registrations on deploy. Local runs start with placeholder settings; [its README](templates/aspire-typespec-entra-pulumi-starter/README.md#sign-in-locally) lists the steps to sign in locally.
 - [`aspire-react-pulumi-starter`](templates/aspire-react-pulumi-starter): A React (Vite, TypeScript) frontend and an ASP.NET Core API on Azure Container Apps. The deployed frontend is a YARP container that serves the built files and forwards `/api` to the API. Needs Node.js 22.12 or later.
+- [`aspire-ai-chat-pulumi-starter`](templates/aspire-ai-chat-pulumi-starter): A Blazor chat that streams answers from a model on Microsoft Foundry (or Azure OpenAI), on Azure Container Apps. Local runs start without a model; [its README](templates/aspire-ai-chat-pulumi-starter/README.md#give-local-runs-a-model) lists how to give them one, such as Foundry Local.
 
 Every template creates a `.slnx` solution that lists the app's projects. Each app also has a [GitHub Actions workflow](shared/.github/workflows/deploy.yml) that you start by hand to run `aspire deploy`; the comments at its top list the setup.
 

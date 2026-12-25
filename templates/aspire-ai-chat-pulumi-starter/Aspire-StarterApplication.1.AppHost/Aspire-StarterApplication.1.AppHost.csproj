@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>63533a90-1235-442a-9e7d-eb6cb117b94e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <!-- Aspire.Hosting uses 18.1.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h). Remove this once it uses a fixed version. -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi" Version="4.0.1" />
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.AppContainers" Version="4.0.1" />
+  <!--#if (AiService == "azure-openai") -->
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.CognitiveServices" Version="4.0.1" />
+  <!--#else -->
+    <PackageReference Include="Sheridan.Aspire.Pulumi.Azure.Foundry" Version="4.0.1" />
+  <!--#endif -->
+  </ItemGroup>
+</Project>

@@ -93,3 +93,12 @@ aspire-react-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-Starte
 aspire-react-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
 aspire-react-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
 aspire-react-pulumi-starter/Aspire-StarterApplication.1.slnx
+aspire-ai-chat-pulumi-starter/.template.config/aspirecli.host.json
+aspire-ai-chat-pulumi-starter/.template.config/dotnetcli.host.json
+aspire-ai-chat-pulumi-starter/.template.config/ide.host.json
+aspire-ai-chat-pulumi-starter/.template.config/localize/templatestrings.en.json
+aspire-ai-chat-pulumi-starter/Aspire-StarterApplication.1.Web/Aspire-StarterApplication.1.Web.csproj
+aspire-ai-chat-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Layout/NavMenu.razor
+aspire-ai-chat-pulumi-starter/Aspire-StarterApplication.1.Web/Components/Pages/Home.razor
+aspire-ai-chat-pulumi-starter/Aspire-StarterApplication.1.Web/Program.cs
+aspire-ai-chat-pulumi-starter/Aspire-StarterApplication.1.slnx

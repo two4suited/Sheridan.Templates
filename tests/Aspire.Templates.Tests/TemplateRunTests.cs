@@ -22,13 +22,17 @@ public class TemplateRunTests(TemplateHive hive)
     private const string ApiClientId = "11111111-1111-1111-1111-111111111111";
     private const string FrontendClientId = "22222222-2222-2222-2222-222222222222";
 
-    /// <summary>What the READMEs of the Entra templates tell people to put in the user secrets. Other templates ignore it.</summary>
-    private static readonly Dictionary<string, string> s_entraSettings = new()
+    /// <summary>What the READMEs of the Entra and AI chat templates tell people to put in the user secrets. Other templates ignore it.</summary>
+    private static readonly Dictionary<string, string> s_localSettings = new()
     {
         ["Entra__apiservice-entra__ClientId"] = ApiClientId,
         ["Entra__webfrontend-entra__ClientId"] = FrontendClientId,
         ["Entra__webfrontend-entra__ClientSecret"] = "test-secret",
+        ["ConnectionStrings__chat"] = ChatConnectionString,
     };
+
+    /// <summary>A model for the chat that is never called: it only has to be set. Other templates ignore it.</summary>
+    private const string ChatConnectionString = "Endpoint=http://localhost:1/v1/;Key=unused;Model=dummy";
 
     public static TheoryData<string> AllTemplates() => new(Templates.Names);
 
@@ -120,7 +124,7 @@ public class TemplateRunTests(TemplateHive hive)
 
             var appHost = ResolveAppHost(projectDirectory);
 
-            using var run = AspireCli.Start(projectDirectory, ["run", "--isolated", "--apphost", appHost], s_entraSettings);
+            using var run = AspireCli.Start(projectDirectory, ["run", "--isolated", "--apphost", appHost], s_localSettings);
             try
             {
                 // The empty template has no resources to wait for in a local run, only the dashboard.
@@ -215,6 +219,14 @@ public class TemplateRunTests(TemplateHive hive)
             var dataPath = template == "aspire-typespec-entra-pulumi-starter" ? "/todos" : "/weatherforecast";
             using var anonymous = await client.GetAsync(new Uri(new Uri(api.HttpsUrl), dataPath), cancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+            return;
+        }
+
+        // The AppHost passes the chat's connection string on to the frontend, which then shows the chat.
+        if (template == "aspire-ai-chat-pulumi-starter")
+        {
+            Assert.Equal(ChatConnectionString, (string?)frontend.Environment?["ConnectionStrings__chat"]);
+            Assert.Contains("aria-label=\"Message\"", await client.GetStringAsync("/", cancellationToken), StringComparison.Ordinal);
             return;
         }
 
