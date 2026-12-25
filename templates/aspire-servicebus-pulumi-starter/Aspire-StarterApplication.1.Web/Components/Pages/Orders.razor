@@ -1,0 +1,138 @@
+@page "/orders"
+@using Polly
+@rendermode InteractiveServer
+@implements IDisposable
+
+@inject OrdersApiClient OrdersApi
+@inject ILogger<Orders> Logger
+
+<PageTitle>Orders</PageTitle>
+
+<h1>Orders</h1>
+
+<p>An order goes to the API, which puts it on a queue. The worker takes it from there and answers on a second queue.</p>
+
+<form @onsubmit="SendAsync">
+    <div class="input-group mb-3">
+        <input class="form-control" aria-label="Item" placeholder="Item" maxlength="100" @bind="item" />
+        <button type="submit" class="btn btn-primary">Send order</button>
+    </div>
+</form>
+
+@if (sendError is not null)
+{
+    <div class="alert alert-danger" role="alert">@sendError</div>
+}
+
+@if (loadError is not null)
+{
+    <div class="alert alert-warning" role="alert">@loadError</div>
+}
+
+@if (orders.Length == 0)
+{
+    @if (loadError is null)
+    {
+        <p><em>No orders yet.</em></p>
+    }
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Status</th>
+                <th>Processed at (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in orders)
+            {
+                <tr @key="order.Id">
+                    <td>@order.Item</td>
+                    <td>@order.Status</td>
+                    <td>@order.ProcessedAt?.ToString("HH:mm:ss")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private readonly CancellationTokenSource disposed = new();
+    private CustomerOrder[] orders = [];
+    private string? sendError;
+    private string? loadError;
+    private string item = "";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // The worker answers later, so the page asks again while it is open.
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(disposed.Token))
+            {
+                await LoadAsync();
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (disposed.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        if (string.IsNullOrWhiteSpace(item))
+        {
+            return;
+        }
+
+        sendError = null;
+        try
+        {
+            await OrdersApi.AddOrderAsync(item, disposed.Token);
+            item = "";
+        }
+        catch (Exception exception) when (IsApiFailure(exception))
+        {
+            Logger.LogWarning(exception, "Sending an order failed.");
+            sendError = "The API didn't confirm the order. Check the list before you send it again.";
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            orders = await OrdersApi.GetOrdersAsync(disposed.Token);
+            loadError = null;
+        }
+        catch (Exception exception) when (IsApiFailure(exception))
+        {
+            Logger.LogWarning(exception, "Loading the orders failed.");
+            loadError = "The orders can't be loaded right now. Trying again.";
+        }
+    }
+
+    // An error response or no connection, or the resilience handler giving up. Unhandled, any of these ends the circuit.
+    private bool IsApiFailure(Exception exception) =>
+        !disposed.IsCancellationRequested && exception is HttpRequestException or ExecutionRejectedException or OperationCanceledException;
+
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+}
