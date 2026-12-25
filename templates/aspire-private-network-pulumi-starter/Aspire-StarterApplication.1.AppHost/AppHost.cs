@@ -63,15 +63,6 @@ if (!builder.ExecutionContext.IsRunMode)
 
     // Settings and secrets for the API, which reads them when it starts.
     var vault = builder.AddPulumiAzureKeyVault("app-secrets", group);
-    // Lets `aspire destroy` remove secrets added with vault.AddSecret: they go with the vault instead of being
-    // deleted one by one, which the closed vault doesn't allow (two4suited/Sheridan.Aspire.Pulumi#573).
-    vault.ConfigureInfrastructure(infra =>
-    {
-        foreach (var secret in infra.Secrets)
-        {
-            secret.SetOption("deletedWith", infra.KeyVaultService.Ref());
-        }
-    });
     apiService
         .WithRoleAssignments(vault, AzureKeyVaultRole.KeyVaultSecretsUser)
         .WithReference(vault);
