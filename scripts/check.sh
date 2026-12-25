@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The checks to run before merging: the template tests. Needs the .NET 11 SDK, the Aspire CLI,
+# The checks to run before merging: the template tests and the docs site. Needs the .NET 11 SDK, the Aspire CLI,
 # Node.js 22.12 or later, a trusted development certificate and Docker.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,6 +19,8 @@ elif ! dotnet dev-certs https --check --trust >/dev/null 2>&1; then
 fi
 
 export DOTNET_NOLOGO=true
+# The docs site goes first: it is quick, and fails for a template that it doesn't list.
+(cd docs && npm ci --no-audit --no-fund && npm run build)
 dotnet test --project tests/Aspire.Templates.Tests
 
 echo "All checks passed."

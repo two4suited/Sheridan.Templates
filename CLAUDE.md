@@ -37,7 +37,7 @@ The tests take about ten minutes and have to stay usable before every merge. A n
 
 ## Pull requests
 
-Branch off `main`. When a change affects the main README or a template's README, update it in the same pull request, and write `Closes #<n>` when it fixes an issue.
+Branch off `main`. When a change affects the main README or a template's README, update it in the same pull request (the docs site is generated from them, and its release notes from the titles of merged pull requests, so write titles that make sense to someone who uses the templates), and write `Closes #<n>` when it fixes an issue.
 
 Follow the `review-and-merge` skill (`.claude/skills/review-and-merge/SKILL.md`) for every pull request: a separate Claude Opus subagent reviews it, the findings are fixed, and it is squash-merged and its branch deleted. Brian doesn't review pull requests, so don't ask for a review or leave a finished one open.
 
