@@ -2,6 +2,8 @@
 
 A collection of project templates, starting with .NET.
 
+**Documentation:** [brianpsheridan.com/Sheridan.Templates](https://brianpsheridan.com/Sheridan.Templates/) describes every template and lists what changed in them.
+
 ## Create an app
 
 You need:
@@ -105,6 +107,16 @@ The [Tests workflow](.github/workflows/test.yml) runs them on pull requests from
 ## Versions
 
 There are no releases or tags: `main` is live. The `aspire new` template source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) follows it, so a merge reaches users at once. Dependabot opens weekly pull requests for the packages of the templates and the tests. When one updates Aspire, change the version of `AspirePackagesVersion` in each `template.json` too; a test fails until both match. When one updates a [shared file](#shared-files), run `scripts/sync-shared.sh aspire-azure-pulumi-starter` to copy the change to `shared` and the other templates, or `scripts/sync-shared.sh aspire-typespec-pulumi-starter` for the files that only the TypeSpec templates have. Don't run it without the name, which would bring the old versions back.
+
+## Documentation site
+
+[`docs`](docs) is an Astro Starlight site, published to GitHub Pages by the [Docs workflow](.github/workflows/docs.yml) on every merge that changes it, a template or this README. The template pages come from each template's README, `template.json` and project files and from the list under [Templates](#templates), and the release notes from the git history of `templates/`. A new template also needs a place in the sidebar, in `docs/scripts/sync-templates.mjs`; the build fails without one. To look at it locally:
+
+```shell
+cd docs
+npm ci
+npm run dev
+```
 
 ## License
 

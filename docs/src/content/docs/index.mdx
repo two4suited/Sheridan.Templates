@@ -1,0 +1,40 @@
+---
+title: Sheridan.Templates
+description: Templates for Aspire apps that provision Azure with Pulumi instead of Bicep.
+template: splash
+hero:
+  image:
+    file: ../../assets/hero.svg
+  tagline: Start an Aspire app that already deploys to Azure with Pulumi. No Bicep.
+  actions:
+    - text: Browse templates
+      link: /Sheridan.Templates/templates/
+      icon: right-arrow
+    - text: Create an app
+      link: /Sheridan.Templates/get-started/create-an-app/
+      variant: minimal
+    - text: Release notes
+      link: /Sheridan.Templates/reference/release-notes/
+      variant: minimal
+    - text: GitHub
+      link: https://github.com/two4suited/Sheridan.Templates
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Pulumi instead of Bicep" icon="rocket">
+    Every template provisions Azure with [`Sheridan.Aspire.Pulumi`](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/).
+  </Card>
+  <Card title="Runs locally first" icon="laptop">
+    `aspire run` needs no Azure account. Databases, queues and storage run as local containers.
+  </Card>
+  <Card title="Deploys with one command" icon="document">
+    `aspire deploy` creates the Azure resources. Each app also has a GitHub Actions workflow that does it.
+  </Card>
+  <Card title="Pick what you need" icon="puzzle">
+    From an empty AppHost to Kubernetes, private networking, Entra ID sign-in and AI chat. [See them all](/Sheridan.Templates/templates/).
+  </Card>
+</CardGrid>
