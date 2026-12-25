@@ -39,7 +39,7 @@ That policy replaces the default one, so the endpoint no longer requires `access
 
 Each user is asked to consent to `access_as_user` and Microsoft Graph's `User.Read` the first time they sign in, unless an administrator grants consent for the whole tenant on the frontend's registration. If your tenant doesn't allow users to consent, an administrator has to do that.
 
-`aspire destroy` can fail with a "does not exist" error on the federated credential. Run it again.
+Entra ID can refuse a delete for a moment, so `aspire destroy` tries again by itself when it recognizes the error. If it still fails, run it again.
 
 ### Open the deployed app
 
