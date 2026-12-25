@@ -71,7 +71,7 @@ app.UseAntiforgery();
 app.MapStaticAssets()
     .AllowAnonymous();
 
-app.MapRazorComponents<App>()
+app.MapRazorComponents<global::Aspire_StarterApplication._1.Web.Components.App>()
     .AddInteractiveServerRenderMode();
 
 app.MapGroup("/authentication").MapLoginAndLogout();

@@ -24,12 +24,16 @@ The first build installs the npm packages, so it needs access to the npm registr
 aspire deploy
 ```
 
+Deploying creates billable Azure resources. `aspire publish` writes the Pulumi program without deploying it (it needs no Pulumi CLI or Azure account), and `aspire destroy` removes what was deployed.
+
 Pulumi creates two app registrations with the rest of the infrastructure:
 
 - `apiservice-entra` for the API, which exposes the `access_as_user` scope.
-- `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost`. The deployed frontend proves its identity with the `webfrontend-identity` managed identity, so there is no client secret. Only the frontend's container app has that identity, so the API and apps you add later can't get tokens as the frontend.
+- `webfrontend-entra` for the frontend, with the redirect URIs of the deployed frontend and of `https://localhost` (and its `.dev.localhost` address, if the app was created with `--localhost-tld`). The deployed frontend proves its identity with the `webfrontend-identity` managed identity, so there is no client secret. Only the frontend's container app has that identity, so the API and apps you add later can't get tokens as the frontend.
 
 The API answers `401 Unauthorized` without a valid token, and `403 Forbidden` when the token lacks the `access_as_user` scope.
+
+Each user is asked to consent to `access_as_user` the first time they sign in, unless an administrator grants consent for the whole tenant on the frontend's registration. If your tenant doesn't allow users to consent, an administrator has to do that.
 
 `aspire destroy` can fail with a "does not exist" error on the federated credential. Run it again.
 
@@ -44,6 +48,15 @@ az containerapp show --name webfrontend --resource-group <stack name>-shared-<en
 Open it with `https://`. The Container Apps environment also has an Aspire dashboard with the logs, traces and metrics of the app; you find the link on the environment in the [Azure portal](https://portal.azure.com).
 
 The sample API keeps its data in memory, so read [Before production](#before-production) too.
+
+## Deploy from GitHub Actions
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs `aspire deploy` when you start it from the
+repository's **Actions** tab. The comments at the top of the file list what to set up first: an identity that GitHub
+signs in to Azure with, a Pulumi backend, and the variables and secrets of the repository. It expects the app in the
+root of the repository.
+
+This app creates Entra app registrations, so the identity also needs the Microsoft Graph permission named there.
 
 ## Change the region
 
@@ -76,7 +89,7 @@ To require another scope on an operation, declare it in the spec, on the app reg
 1. In the spec, add `@useAuth(EntraId<["access_as_user", "todos.write"]>)` to the operation.
 2. In `AppHost.cs`, add `.WithScope("todos.write", "Change to-dos")` to `apiEntra`, and add `"todos.write"` to `.WithApiPermissions(apiEntra, ...)` on `webEntra`.
 
-The deployed frontend asks for every scope it has a permission for, so it needs no change. For local runs, also pass the new scope to it: add a `DownstreamApis__apiservice-entra__Scopes__1` environment variable in `AppHost.cs`, beside the one ending in `__0`. To open an operation to anyone, put `@useAuth(NoAuth)` on it. See the generator's [authorization page](https://brianpsheridan.com/Sheridan.Typespec.Aspnet/authorization/) for roles, claims and policies. Routes that you add to the API yourself are not covered by the spec: call `RequireAuthorization()` on them.
+The deployed frontend asks for every scope it has a permission for, so it needs no change. For local runs, also pass the new scope to it: add a `DownstreamApis__apiservice-entra__Scopes__1` environment variable in `AppHost.cs`, beside the one ending in `__0`. To open an operation to anyone, put `@useAuth(NoAuth)` on it. See the generator's [authorization page](https://brianpsheridan.com/Sheridan.Typespec.Aspnet/authorization/) for roles, claims and policies. Routes that you add to the API yourself are not covered by the spec. The fallback policy in the API's `Program.cs` still requires the `access_as_user` scope for them: call `AllowAnonymous()` on a route to open it, or `RequireAuthorization(...)` with another policy.
 
 ## Projects
 
@@ -126,7 +139,7 @@ Local runs use the app registrations that a deployment created, so deploy once f
    dotnet user-secrets set Entra:webfrontend-entra:ClientSecret <client secret>
    ```
 
-3. Start the app again with `aspire run` and open the frontend at its `https://localhost` address, which is the one that is registered.
+3. Start the app again with `aspire run` and open the frontend at one of its `https` addresses. The registered ones are `https://localhost` and, if the app was created with `--localhost-tld`, the `.dev.localhost` address.
 
 These values replace the placeholders in each service's `appsettings.Development.json`, so leave those files as they are.
 
@@ -136,5 +149,5 @@ The deployed frontend doesn't use the client secret, but whoever has it can act 
 
 - The sample API keeps its data in memory, which is lost on restart and not shared between replicas. It is also shared by all users: nothing keeps one user's to-dos from another.
 - Any user of your tenant can sign in. To limit who can, require user assignment on the frontend's enterprise application, or use roles.
-- The frontend keeps tokens and its data protection keys in memory. After a restart, or with more than one replica, users have to sign in again or see errors. Use a distributed token cache and persist the keys before scaling out.
+- The frontend keeps tokens in memory. After a restart, or with more than one replica, users have to sign in again. Use a distributed token cache before scaling out.
 - Health check endpoints are only mapped in development.

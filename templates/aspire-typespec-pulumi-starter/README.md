@@ -82,7 +82,9 @@ Versions are pinned in `Spec/package.json` and `Spec/package-lock.json`. If you 
 
 ## Add authentication
 
-The sample API allows anonymous calls. To require a bearer token (JWT):
+The sample API allows anonymous calls. To start with users signing in with Microsoft Entra ID, and the API being called on their behalf, create the app from the [`aspire-typespec-entra-pulumi-starter`](https://github.com/two4suited/Sheridan.Templates/tree/main/templates/aspire-typespec-entra-pulumi-starter) template instead.
+
+To require a bearer token (JWT) in this app:
 
 1. In `Spec/main.tsp`, replace `@useAuth(NoAuth)` with `@useAuth(BearerAuth)`, and remove the comment and the `#suppress` line above it.
 2. Tell the API whose tokens to accept, in the configuration section `Authentication:Schemes:BearerAuth`. It doesn't start without this. For an identity provider, set the authority and the audience, for example in `ApiService/appsettings.json`:

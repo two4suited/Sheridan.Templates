@@ -234,27 +234,29 @@ public class TemplatePublishTests(TemplateHive hive)
     });
 
     [Fact]
-    public Task TypeSpecEntra_WithDefaults() => BuildAndPublishAsync(TypeSpecEntra, check: app =>
-    {
-        // The spec asks for the scope that the AppHost declares on the API's registration, and names the scheme that
-        // the API configures.
-        AssertEntraSettings(app, scope =>
-        {
-            var spec = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.Spec", "main.tsp"));
-            var scheme = Regex.Match(spec, $"@useAuth\\((\\w+)<\\[\"{Regex.Escape(scope)}\"\\]>\\)");
-            Assert.True(scheme.Success, "The spec does not ask for the scope.");
-            var api = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs"));
-            Assert.Contains($"Configure<JwtBearerOptions>(\"{scheme.Groups[1].Value}\"", api, StringComparison.Ordinal);
-        });
-    });
+    public Task TypeSpecEntra_WithDefaults() => BuildAndPublishAsync(TypeSpecEntra, check: AssertTypeSpecEntraSettings);
 
     [Fact]
     public Task TypeSpecEntra_WithLocalhostTld() => BuildAndPublishAsync(TypeSpecEntra, ["--localhost-tld"], check: app =>
     {
-        // Local runs also serve the frontend at a .dev.localhost address, which has to be registered to sign in there.
-        var redirectUris = (YamlSequenceNode)app.Resources["webfrontendEntraApp"]["properties"]["web"]["redirectUris"];
-        Assert.Contains(redirectUris, u => Regex.IsMatch(u.ToString(), "^https://webfrontend-testapp\\.dev\\.localhost:[0-9]+/signin-oidc$"));
+        AssertTypeSpecEntraSettings(app);
+
+        // Local runs also serve the frontend at its .dev.localhost address, on the same port, so sign-in works from it too.
+        var redirectUris = ((YamlSequenceNode)app.Resources["webfrontendEntraApp"]["properties"]["web"]["redirectUris"]).Select(u => u.ToString()).ToArray();
+        var local = redirectUris.Single(u => Regex.IsMatch(u, "^https://localhost:[0-9]+/signin-oidc$"));
+        var port = new Uri(local).Port;
+        foreach (var path in new[] { "signin-oidc", "signout-callback-oidc" })
+        {
+            Assert.Contains($"https://webfrontend-testapp.dev.localhost:{port}/{path}", redirectUris);
+        }
     });
+
+    // The template has its own _Imports.razor and Web/Program.cs.
+    [Theory]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    public Task TypeSpecEntra_WithName(string name) => BuildAndPublishAsync(TypeSpecEntra, name: name, check: AssertTypeSpecEntraSettings);
 
     [Theory]
     [InlineData("--no-https")]
@@ -414,6 +416,19 @@ public class TemplatePublishTests(TemplateHive hive)
         var https = ((YamlSequenceNode)gateway["spec"]["listeners"]).Single(l => Text(l, "protocol") == "HTTPS");
         Assert.Equal("app.example.com", Text(https, "hostname"));
     }
+
+    /// <summary>
+    /// The spec asks for the scope that the AppHost declares on the API's registration, and names the scheme that the
+    /// API configures.
+    /// </summary>
+    private static void AssertTypeSpecEntraSettings(PublishedApp app) => AssertEntraSettings(app, scope =>
+    {
+        var spec = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.Spec", "main.tsp"));
+        var scheme = Regex.Match(spec, $"@useAuth\\((\\w+)<\\[\"{Regex.Escape(scope)}\"\\]>\\)");
+        Assert.True(scheme.Success, "The spec does not ask for the scope.");
+        var api = File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs"));
+        Assert.Contains($"Configure<JwtBearerOptions>(\"{scheme.Groups[1].Value}\"", api, StringComparison.Ordinal);
+    });
 
     private static void AssertEntraSettings(PublishedApp app) => AssertEntraSettings(app, scope =>
         Assert.Contains($".RequireScope(\"{scope}\")", File.ReadAllText(Path.Combine(app.Directory, $"{app.Name}.ApiService", "Program.cs")), StringComparison.Ordinal));
