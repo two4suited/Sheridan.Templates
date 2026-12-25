@@ -27,6 +27,17 @@ updates:
       # The emitters depend on matching versions of the TypeSpec compiler and libraries.
       typespec:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /templates/aspire-react-pulumi-starter/frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ["*"]
+    ignore:
+      # The types match the Node.js major version that the template asks for.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

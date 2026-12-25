@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+
+# IDE and user files
+.vs/
+*.user
+
+# Written by 'aspire publish' and 'aspire deploy'
+aspire-output/
+
+# Frontend
+node_modules/
+frontend/dist/
+*.local

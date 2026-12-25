@@ -84,3 +84,12 @@ aspire-pulumi-empty/Aspire-StarterApplication.1.slnx
 aspire-servicebus-pulumi-starter/Aspire-StarterApplication.1.slnx
 aspire-typespec-entra-pulumi-starter/Aspire-StarterApplication.1.slnx
 aspire-typespec-pulumi-starter/Aspire-StarterApplication.1.slnx
+aspire-react-pulumi-starter/.gitignore
+aspire-react-pulumi-starter/.template.config/aspirecli.host.json
+aspire-react-pulumi-starter/.template.config/dotnetcli.host.json
+aspire-react-pulumi-starter/.template.config/ide.host.json
+aspire-react-pulumi-starter/.template.config/localize/templatestrings.en.json
+aspire-react-pulumi-starter/Aspire-StarterApplication.1.ApiService/Aspire-StarterApplication.1.ApiService.http
+aspire-react-pulumi-starter/Aspire-StarterApplication.1.ApiService/Program.cs
+aspire-react-pulumi-starter/Aspire-StarterApplication.1.Tests/WebTests.cs
+aspire-react-pulumi-starter/Aspire-StarterApplication.1.slnx
