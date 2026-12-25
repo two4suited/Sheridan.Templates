@@ -26,6 +26,7 @@ public class TemplatePublishTests(TemplateHive hive)
     private const string Cosmos = "aspire-cosmos-pulumi-starter";
     private const string React = "aspire-react-pulumi-starter";
     private const string AiChat = "aspire-ai-chat-pulumi-starter";
+    private const string MultiStack = "aspire-multistack-pulumi-starter";
 
     private static readonly TimeSpan s_buildTimeout = TimeSpan.FromMinutes(10);
 
@@ -436,6 +437,53 @@ public class TemplatePublishTests(TemplateHive hive)
     });
 
     [Fact]
+    public Task MultiStack_WithDefaults() => BuildAndPublishAsync(MultiStack, stacks: 2, check: app =>
+    {
+        var data = app.Programs["testapp-data"];
+        var apps = app.Programs["testapp"];
+
+        // The data stack has the storage account and its container, and nothing of the app.
+        Assert.Contains(data, r => Text(r.Value, "type") == "azure-native:storage:StorageAccount");
+        Assert.Equal("forecasts", Text(data["forecaststoreforecastcontainer"], "properties", "containerName"));
+        Assert.DoesNotContain(data, r => Text(r.Value, "type") is "azure-native:app:ContainerApp" or "azure-native:authorization:RoleAssignment");
+
+        Assert.Contains(apps, r => Text(r.Value, "type") == "azure-native:app:ManagedEnvironment");
+        Assert.Contains("apiserviceApp", apps.Keys);
+        Assert.Contains("webfrontendApp", apps.Keys);
+        Assert.DoesNotContain(apps, r => Text(r.Value, "type") == "azure-native:storage:StorageAccount");
+
+        // The app stack reads the data stack: the API's identity gets its role on the storage account from there.
+        var (reference, stack) = Assert.Single(apps, r => Text(r.Value, "type") == "pulumi:pulumi:StackReference");
+        Assert.EndsWith("/testapp-data/production", Text(stack, "properties", "name"), StringComparison.Ordinal);
+        // The role is Storage Blob Data Contributor, on the account whose ID the data stack gives out.
+        Assert.True(((YamlMappingNode)app.Documents["testapp-data"]["outputs"]).Children.ContainsKey("xs_forecaststore_id"));
+        var role = Assert.Single(apps.Values, r => Text(r, "type") == "azure-native:authorization:RoleAssignment"
+            && Text(r, "properties", "scope") == $"${{{reference}.outputs[\"xs_forecaststore_id\"]}}");
+        Assert.Contains("ba92f5b4-2d11-453d-a403-e96b0029c9fe", role.ToString(), StringComparison.Ordinal);
+    });
+
+    /// <summary>
+    /// The app stack is named after the app, so an app named like a resource would clash with it. The last names are
+    /// those of parts of the app.
+    /// </summary>
+    [Theory]
+    [InlineData("Storage")]
+    [InlineData("Data")]
+    [InlineData("Blobs")]
+    [InlineData("Web")]
+    [InlineData("Client")]
+    [InlineData("App")]
+    public Task MultiStack_WithName(string name) => BuildAndPublishAsync(MultiStack, name: name, stacks: 2);
+
+    /// <summary><c>dotnet test</c> in the app checks a round trip through Blob Storage, whose emulator is a container.</summary>
+    [Fact]
+    public async Task MultiStack_GeneratedTestReadsAndWritesBlobStorage()
+    {
+        Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
+        await DotnetTestWorks(MultiStack, "xUnit.net", "v3");
+    }
+
+    [Fact]
     public Task Entra_WithDefaults() => BuildAndPublishAsync(Entra, check: AssertEntraSettings);
 
     [Theory]
@@ -740,15 +788,15 @@ public class TemplatePublishTests(TemplateHive hive)
         Assert.Contains(redirectUris, u => Regex.IsMatch(u.ToString(), "^https://localhost:[0-9]+/signin-oidc$"));
     }
 
-    private Task BuildAndPublishAsync(string template, string[]? options = null, string name = "TestApp", Action<PublishedApp>? check = null) =>
+    private Task BuildAndPublishAsync(string template, string[]? options = null, string name = "TestApp", Action<PublishedApp>? check = null, int stacks = 1) =>
         WithAppAsync(template, name, options ?? [], async (directory, cancellationToken) =>
         {
             await BuildAsync(directory, $"{name}.slnx", cancellationToken);
 
-            check?.Invoke(await PublishAsync(directory, cancellationToken, name));
+            check?.Invoke(await PublishAsync(directory, cancellationToken, name, stacks));
         });
 
-    private static async Task<PublishedApp> PublishAsync(string directory, CancellationToken cancellationToken, string name = "TestApp")
+    private static async Task<PublishedApp> PublishAsync(string directory, CancellationToken cancellationToken, string name = "TestApp", int stacks = 1)
     {
         var output = Path.Combine(directory, "publish-output");
         var result = await AspireCli.RunAsync(
@@ -759,17 +807,25 @@ public class TemplatePublishTests(TemplateHive hive)
             s_parameters);
         Assert.True(result.ExitCode == 0, $"'aspire publish' failed with exit code {result.ExitCode}.{Environment.NewLine}{result.Output}");
 
-        var program = Assert.Single(Directory.GetFiles(output, "Pulumi.yaml", SearchOption.AllDirectories));
-        var yaml = new YamlStream();
-        using (var reader = File.OpenText(program))
-        {
-            yaml.Load(reader);
-        }
-
-        var resources = ((YamlMappingNode)yaml.Documents[0].RootNode["resources"]).ToDictionary(r => r.Key.ToString(), r => r.Value);
-        Assert.NotEmpty(resources);
-        return new PublishedApp(name, directory, resources);
+        // Each stack's program is in <output>/<stack resource>/pulumi.
+        var files = Directory.GetFiles(output, "Pulumi.yaml", SearchOption.AllDirectories);
+        Assert.Equal(stacks, files.Length);
+        var documents = files.ToDictionary(file => new FileInfo(file).Directory!.Parent!.Name, ReadProgram);
+        var programs = documents.ToDictionary(d => d.Key, d => Entries(d.Value["resources"]));
+        Assert.All(programs.Values, Assert.NotEmpty);
+        return new PublishedApp(name, directory, programs, documents);
     }
+
+    private static YamlMappingNode ReadProgram(string program)
+    {
+        var yaml = new YamlStream();
+        using var reader = File.OpenText(program);
+        yaml.Load(reader);
+        return (YamlMappingNode)yaml.Documents[0].RootNode;
+    }
+
+    private static IReadOnlyDictionary<string, YamlNode> Entries(YamlNode mapping) =>
+        ((YamlMappingNode)mapping).ToDictionary(e => e.Key.ToString(), e => e.Value);
 
     private async Task WithAppAsync(string template, string name, string[] options, Func<string, CancellationToken, Task> test)
     {
@@ -818,5 +874,10 @@ public class TemplatePublishTests(TemplateHive hive)
         return node.ToString();
     }
 
-    private sealed record PublishedApp(string Name, string Directory, IReadOnlyDictionary<string, YamlNode> Resources);
+    private sealed record PublishedApp(string Name, string Directory, IReadOnlyDictionary<string, IReadOnlyDictionary<string, YamlNode>> Programs,
+        IReadOnlyDictionary<string, YamlMappingNode> Documents)
+    {
+        /// <summary>The resources of an app with one stack.</summary>
+        public IReadOnlyDictionary<string, YamlNode> Resources => Programs.Values.Single();
+    }
 }

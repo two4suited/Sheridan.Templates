@@ -40,8 +40,8 @@ public class TemplateRunTests(TemplateHive hive)
     [MemberData(nameof(AllTemplates))]
     public async Task TemplateCreatesAppThatRunsWithoutErrors(string template)
     {
-        // The databases and the Service Bus emulator of these templates are containers in local runs.
-        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter" or "aspire-cosmos-pulumi-starter")
+        // The databases, the storage and the Service Bus emulator of these templates are containers in local runs.
+        if (template is "aspire-postgres-pulumi-starter" or "aspire-servicebus-pulumi-starter" or "aspire-cosmos-pulumi-starter" or "aspire-multistack-pulumi-starter")
         {
             Assert.SkipUnless(await Templates.IsDockerAvailableAsync(), "Docker is not running.");
         }
@@ -246,6 +246,15 @@ public class TemplateRunTests(TemplateHive hive)
             _ => ("/weather", "<td>"),
         };
         Assert.Contains(expected, await client.GetStringAsync(path, cancellationToken), StringComparison.Ordinal);
+
+        // The temperatures are random, so the API only answers the same twice when it reads back what it stored.
+        if (template == "aspire-multistack-pulumi-starter")
+        {
+            var api = resources.Single(r => r.Name == "apiservice");
+            Assert.True(api.HttpsUrl is not null, "The API has no HTTPS address.");
+            var forecast = new Uri(new Uri(api.HttpsUrl), "/weatherforecast");
+            Assert.Equal(await client.GetStringAsync(forecast, cancellationToken), await client.GetStringAsync(forecast, cancellationToken));
+        }
     }
 
     /// <summary>Sends an order to the API, and waits for the frontend to show that the worker has handled it.</summary>
