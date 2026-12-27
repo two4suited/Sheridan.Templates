@@ -24,6 +24,7 @@ export default defineConfig({
         { label: 'Get started', items: [{ slug: 'get-started/introduction' }, { slug: 'get-started/create-an-app' }] },
         { label: 'Templates', items: templates },
         { label: 'Reference', items: [{ slug: 'reference/release-notes' }] },
+        { label: 'Sheridan.Aspire.Platform', link: 'https://brianpsheridan.com/Sheridan.Aspire.Platform/' },
       ],
     }),
   ],
