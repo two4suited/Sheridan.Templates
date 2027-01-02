@@ -462,7 +462,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(datarg|apprg|env|forecaststore|forecaststore-emulator|forecastblobs|forecastcontainer|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
+      "pattern": "^(aspire-dashboard|datarg|apprg|env|forecaststore|forecaststore-emulator|forecastblobs|forecastcontainer|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {

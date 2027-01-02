@@ -271,7 +271,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|env)$",
+      "pattern": "^(aspire-dashboard|shared|env)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {

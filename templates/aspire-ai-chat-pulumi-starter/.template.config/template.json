@@ -429,7 +429,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|env|webfrontend|webfrontend-rebuilder|chat-account|chat-model)$",
+      "pattern": "^(aspire-dashboard|shared|env|webfrontend|webfrontend-rebuilder|chat-account|chat-model)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {

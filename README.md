@@ -86,7 +86,7 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 
 A test fails when a copy differs.
 
-Each `template.json` lists the names of its AppHost's resources, in the pattern of `suffixIfResourceName`. Add the name of a new resource there; the tests fail until it is listed.
+Each `template.json` lists the names of its AppHost's resources, in the pattern of `suffixIfResourceName`. Add the name of a new resource there. The tests fail while one is missing, but only see the resources of the options they run.
 
 ## Testing
 

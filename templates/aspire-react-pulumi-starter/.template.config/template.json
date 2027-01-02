@@ -427,7 +427,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|env|apiservice|apiservice-rebuilder|webfrontend|webfrontend-installer)$",
+      "pattern": "^(aspire-dashboard|shared|env|apiservice|apiservice-rebuilder|webfrontend|webfrontend-installer)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {

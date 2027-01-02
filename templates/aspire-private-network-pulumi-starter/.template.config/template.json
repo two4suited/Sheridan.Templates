@@ -469,7 +469,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|env|postgres|postgres-container|appdb|appdb-container|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|app-network|apps-subnet|endpoints-subnet|app-secrets|privatelink-postgres-database-azure-com|privatelink-vaultcore-azure-net|privatelink-redis-azure-net|endpoints-subnet-postgres-pe|endpoints-subnet-app-secrets-pe|endpoints-subnet-cache-pe)$",
+      "pattern": "^(aspire-dashboard|shared|env|postgres|postgres-container|appdb|appdb-container|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|app-network|apps-subnet|endpoints-subnet|app-secrets|privatelink-postgres-database-azure-com|privatelink-vaultcore-azure-net|privatelink-redis-azure-net|endpoints-subnet-postgres-pe|endpoints-subnet-app-secrets-pe|endpoints-subnet-cache-pe)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {

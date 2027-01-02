@@ -742,7 +742,7 @@
     },
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|env|apiservice-entra|webfrontend-identity|webfrontend-entra|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
+      "pattern": "^(aspire-dashboard|shared|env|apiservice-entra|webfrontend-identity|webfrontend-entra|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
       "replacement": "$1-app"
     },
     "resourceName": {

@@ -469,7 +469,7 @@
   "forms": {
     "suffixIfResourceName": {
       "identifier": "replace",
-      "pattern": "^(shared|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|vnet|aks-nodes|alb-public|aks|workload|public|web|hostname|acme-email|cert-manager|cert-manager-chart|letsencrypt-prod)$",
+      "pattern": "^(aspire-dashboard|shared|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|vnet|aks-nodes|alb-public|aks|workload|public|web|hostname|acme-email|cert-manager|cert-manager-chart|letsencrypt-prod)$",
       "replacement": "$1-app"
     },
     "aspireResourceName": {
