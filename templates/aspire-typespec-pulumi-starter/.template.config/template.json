@@ -756,6 +756,11 @@
       "pattern": "^(.{60}).+$",
       "replacement": "$1"
     },
+    "suffixIfResourceName": {
+      "identifier": "replace",
+      "pattern": "^(shared|env|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|apim-gateway|todo-gateway-api|todo-gateway-api-backend)$",
+      "replacement": "$1-app"
+    },
     "resourceName": {
       "identifier": "chain",
       "steps": [
@@ -763,7 +768,8 @@
         "prefixLeadingDigit",
         "replaceEmptyName",
         "truncateName",
-        "trimTrailingHyphens"
+        "trimTrailingHyphens",
+        "suffixIfResourceName"
       ]
     }
   },

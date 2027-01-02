@@ -42,6 +42,8 @@ dotnet new aspire-azure-pulumi-starter --name MyRedisApp --output MyRedisApp --u
 | `--no-https` | off | Empty, Azure, App Service, AKS, PostgreSQL, Private network, Service Bus, Cosmos DB, Multi-stack, TypeSpec, React, AI chat |
 | `--localhost-tld` | off | All |
 
+The app's Pulumi stack is named after the app. Aspire doesn't allow two resources with one name, so when that name is also the name of a resource in the template's AppHost, such as `Orders` with the Service Bus template, the stack name gets `-app` at the end (`orders-app`). The name in `AddPulumiStack(...)` in `AppHost.cs` is the one that counts.
+
 With the TypeSpec template, don't use `TodoItem`, the name of the model in its spec, as the app's name or as a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel`, and the app doesn't build.
 
 ## Templates
@@ -83,6 +85,8 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 - A new template gets a shared file by copying it from `shared`.
 
 A test fails when a copy differs.
+
+Each `template.json` lists the names of its AppHost's resources, in the pattern of `suffixIfResourceName`. Add the name of a new resource there; the tests fail until it is listed.
 
 ## Testing
 

@@ -467,13 +467,19 @@
     }
   },
   "forms": {
+    "suffixIfResourceName": {
+      "identifier": "replace",
+      "pattern": "^(shared|env|todocosmos|todocosmos-emulator|tododb|todoitems|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
+      "replacement": "$1-app"
+    },
     "aspireResourceName": {
       "identifier": "chain",
       "steps": [
         "lowerCaseInvariantWithHyphens",
         "prefixIfNotStartingWithLetter",
         "truncateToResourceNameLength",
-        "trimTrailingHyphens"
+        "trimTrailingHyphens",
+        "suffixIfResourceName"
       ]
     },
     "prefixIfNotStartingWithLetter": {

@@ -425,13 +425,19 @@
     }
   },
   "forms": {
+    "suffixIfResourceName": {
+      "identifier": "replace",
+      "pattern": "^(shared|env|apiservice|apiservice-rebuilder|webfrontend|webfrontend-installer)$",
+      "replacement": "$1-app"
+    },
     "aspireResourceName": {
       "identifier": "chain",
       "steps": [
         "lowerCaseInvariantWithHyphens",
         "prefixIfNotStartingWithLetter",
         "truncateToResourceNameLength",
-        "trimTrailingHyphens"
+        "trimTrailingHyphens",
+        "suffixIfResourceName"
       ]
     },
     "prefixIfNotStartingWithLetter": {
