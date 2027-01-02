@@ -14,7 +14,7 @@ var env = builder.AddPulumiAzureContainerAppEnvironment("env", group);
 
 // Azure Cosmos DB when deployed, and the Cosmos DB emulator container in local runs, with the database and container
 // below. The deployed API signs in with its managed identity, so there is no key.
-// Resource names must differ from the stack's name, which is the app's, so these say what they are for. The database
+// Resource names must differ from the stack's name, which is named after the app, so these say what they are for. The database
 // and container in Cosmos DB are still "appdb" and "items".
 var cosmos = builder.AddPulumiCosmosDB("todocosmos", group)
     .RunAsEmulator();

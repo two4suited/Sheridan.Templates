@@ -366,13 +366,19 @@
     }
   },
   "forms": {
+    "suffixIfResourceName": {
+      "identifier": "replace",
+      "pattern": "^(aspire-dashboard|shared|env|apiservice-entra|webfrontend-identity|webfrontend-entra|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder)$",
+      "replacement": "$1-app"
+    },
     "aspireResourceName": {
       "identifier": "chain",
       "steps": [
         "lowerCaseInvariantWithHyphens",
         "prefixIfNotStartingWithLetter",
         "truncateToResourceNameLength",
-        "trimTrailingHyphens"
+        "trimTrailingHyphens",
+        "suffixIfResourceName"
       ]
     },
     "prefixIfNotStartingWithLetter": {

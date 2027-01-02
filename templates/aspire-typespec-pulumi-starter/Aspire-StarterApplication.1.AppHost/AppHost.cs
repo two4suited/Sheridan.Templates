@@ -39,7 +39,7 @@ if (!builder.ExecutionContext.IsRunMode)
     var publisherName = builder.Configuration["Parameters:publisherName"] is { Length: > 0 } name ? name
         : throw new InvalidOperationException("Parameters:publisherName must contain the name of the API Management publisher.");
 
-    // Resource names must differ from the Pulumi stack's, which is the name of the app, so these aren't just "apim" and "todo-api".
+    // Resource names must differ from the Pulumi stack's, which is named after the app, so these aren't just "apim" and "todo-api".
     var apim = builder.AddPulumiAzureApiManagement("apim-gateway", group, new AzureApiManagementOptions
     {
         PublisherEmail = publisherEmail,

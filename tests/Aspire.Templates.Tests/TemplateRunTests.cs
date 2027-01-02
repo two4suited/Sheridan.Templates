@@ -128,6 +128,7 @@ public class TemplateRunTests(TemplateHive hive)
             }
 
             Templates.AssertSolutionListsAllProjects(projectDirectory, "TestApp");
+            Templates.RecordResourceNames(projectDirectory, "TestApp");
 
             var appHost = ResolveAppHost(projectDirectory);
 
@@ -139,6 +140,7 @@ public class TemplateRunTests(TemplateHive hive)
                 {
                     await AssertDashboardAnswersAsync(run, projectDirectory, appHost, cancellationToken);
                     await AssertNoErrorLogsAsync(projectDirectory, appHost, cancellationToken);
+                    Templates.AssertResourceNamesAreSuffixed(template, projectDirectory);
                     return;
                 }
 
@@ -155,6 +157,9 @@ public class TemplateRunTests(TemplateHive hive)
                 await AssertPagesWorkAsync(template, resources, cancellationToken);
 
                 await AssertNoErrorLogsAsync(projectDirectory, appHost, cancellationToken);
+
+                // A local run has resources that publishing doesn't, such as the containers of the databases.
+                Templates.AssertResourceNamesAreSuffixed(template, projectDirectory);
             }
             finally
             {

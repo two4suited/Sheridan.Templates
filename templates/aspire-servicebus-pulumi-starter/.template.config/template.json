@@ -467,13 +467,19 @@
     }
   },
   "forms": {
+    "suffixIfResourceName": {
+      "identifier": "replace",
+      "pattern": "^(aspire-dashboard|shared|env|messaging|messaging-emulator|messaging-mssql|orders|processed-orders|cache|cache-container|apiservice|apiservice-rebuilder|webfrontend|webfrontend-rebuilder|worker|worker-rebuilder)$",
+      "replacement": "$1-app"
+    },
     "aspireResourceName": {
       "identifier": "chain",
       "steps": [
         "lowerCaseInvariantWithHyphens",
         "prefixIfNotStartingWithLetter",
         "truncateToResourceNameLength",
-        "trimTrailingHyphens"
+        "trimTrailingHyphens",
+        "suffixIfResourceName"
       ]
     },
     "prefixIfNotStartingWithLetter": {

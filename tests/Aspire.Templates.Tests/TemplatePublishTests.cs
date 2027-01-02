@@ -117,6 +117,11 @@ public class TemplatePublishTests(TemplateHive hive)
         await DotnetTestWorks(ServiceBus, "xUnit.net", "v3");
     }
 
+    /// <summary>The app is named like a queue, so the name of the stack has a suffix.</summary>
+    [Fact]
+    public Task ServiceBus_WithNameOfAResource() => BuildAndPublishAsync(ServiceBus, name: "Orders", check: app =>
+        Assert.Equal("orders-app", Assert.Single(app.Programs.Keys)));
+
     // The frontend's namespace is then Web.Web, or App is also the name of the root component.
     [Theory]
     [InlineData("Web")]
@@ -519,6 +524,11 @@ public class TemplatePublishTests(TemplateHive hive)
     [InlineData("App")]
     public Task MultiStack_WithName(string name) => BuildAndPublishAsync(MultiStack, name: name, stacks: 2);
 
+    /// <summary>Both stacks get the suffix of an app that is named like a resource.</summary>
+    [Fact]
+    public Task MultiStack_WithNameOfAResource() => BuildAndPublishAsync(MultiStack, name: "Env", stacks: 2, check: app =>
+        Assert.Equal(["env-app", "env-app-data"], app.Programs.Keys.Order(StringComparer.Ordinal)));
+
     /// <summary><c>dotnet test</c> in the app checks a round trip through Blob Storage, whose emulator is a container.</summary>
     [Fact]
     public async Task MultiStack_GeneratedTestReadsAndWritesBlobStorage()
@@ -860,7 +870,9 @@ public class TemplatePublishTests(TemplateHive hive)
         {
             await BuildAsync(directory, $"{name}.slnx", cancellationToken);
 
-            check?.Invoke(await PublishAsync(directory, cancellationToken, name, stacks));
+            var app = await PublishAsync(directory, cancellationToken, name, stacks);
+            Templates.AssertResourceNamesAreSuffixed(template, directory);
+            check?.Invoke(app);
         });
 
     private static async Task<PublishedApp> PublishAsync(string directory, CancellationToken cancellationToken, string name = "TestApp", int stacks = 1)
@@ -902,6 +914,7 @@ public class TemplatePublishTests(TemplateHive hive)
         {
             var directory = Path.Combine(workDirectory, name);
             await hive.CreateAppAsync(template, name, directory, options, cancellationToken);
+            Templates.RecordResourceNames(directory, name);
             await test(directory, cancellationToken);
         }
         finally
